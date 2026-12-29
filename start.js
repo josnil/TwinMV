@@ -5,7 +5,17 @@ function error(e){log('ERROR',String(e&&e.stack||e).slice(0,1100))}
 window.Journey={log,error,base,id,test}
 window.addEventListener('error',e=>error(e.error||e.message||'resource'),true)
 window.addEventListener('unhandledrejection',e=>error(e.reason))
-if(test)window.alert=log;else nw.Window.get().show()
+if(test)window.alert=log
+else {
+ if(process.env.TWIN_MODE){
+  const card=document.createElement('div')
+  card.id='twinLoading'
+  card.style.cssText='position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(ellipse at 50% 30%,#243653,#080d17);color:#f1d69f;font:24px SimSun;letter-spacing:5px;z-index:10'
+  card.textContent=process.env.TWIN_MODE==='cover'?'双世界  ·  正在载入封面…':'正在前往'+(+id?'再刷一把':'大千世界')+'…'
+  document.body.appendChild(card)
+ }
+ nw.Window.get().show()
+}
 function script(n){
  const el=document.createElement('script')
  Object.defineProperty(el,'src',{value:new URL(n,location.href).href})

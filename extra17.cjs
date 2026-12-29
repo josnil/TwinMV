@@ -5,7 +5,7 @@ const local=require('./build/0/www/data/States.json')
 const pick=(obj,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,obj[k]]))
 for(const i of [64,66,110,112,115,117,118,119,120,122,125,191,195,229,230,233,278,288,345,356,358,363,368,371,376,460,586,591,133,313,451,459,493,234,539,116,121,587]){
  if(r.stateMap[i])continue
- const a=st[i],id=r.extra.at(-1).id+1
+ const a=st[i],id=r.extra[r.extra.length-1].id+1
  const fx={bonus:{},amps:{},fixed:{},regen:0,group13:true,critical:i===356,certain:i===591}
  for(let [,key,v] of a.note.matchAll(/<(passive\w+):\s*([+-]?\d+)/gi))fx.bonus[key]=+v
  for(let [,key,v] of a.note.matchAll(/<Element Amplify (\d+):\s*([+-]?\d+)%/gi))fx.amps[key]=+v/100
@@ -49,7 +49,7 @@ tags[3283]={StartPushState0368:'100%'}
 tags[518]={passiveEARM02:'1',passiveEARM03:'1'}
 tags[692]={passiveHarmRi:'10'}
 r.notes[692]={name:s[692].name,links:[],share:false}
-console.log(active.length,r.order.length,cleanses,active.filter(i=>r.dict[i].stypeId<1),r.extra.at(-1).id)
+console.log(active.length,r.order.length,cleanses,active.filter(i=>r.dict[i].stypeId<1),r.extra[r.extra.length-1].id)
 for(const [key,val] of Object.entries({rules:r,coverage:cov,tags,special17:{cleanses,curses}}))fs.writeFileSync('build/0/'+key+'.json',JSON.stringify(val))
 const gear17={},stats=[]
 for(const [prefix,items] of [['w',db('Weapons')],['a',db('Armors')],['s',s]]){

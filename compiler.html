@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><script>
+try{
+ const path=require('path'),fs=require('fs')
+ const out=process.env.TWIN_OUTPUT,root=path.dirname(out)
+ const file=n=>path.join(root,'tool',n+'.cjs')
+ require(file('install'))([path.join(root,'0'),path.join(root,'1'),path.join(root,'nwjs-v0.54.0-win-x64'),out])
+ require(file('verify'))
+ fs.writeFileSync(path.join(root,'done'),'ok')
+}catch(e){require('fs').writeFileSync(require('path').join(require('path').dirname(process.env.TWIN_OUTPUT),'error.txt'),String(e.stack||e))}
+nw.App.quit()
+</script>

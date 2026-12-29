@@ -140,7 +140,8 @@ function capture(a,home){
  const skills=a.skills().filter(Boolean).map(s=>({id:s.id,name:s.name,type:s.stypeId,damage:s.damage,effects:s.effects,scope:s.scope,cost:s.mpCost,tp:s.tpCost,hit:s.hitType}))
  return {class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
 }
-wrap(DataManager,'saveGame',function(orig,slot){
+wrap(DataManager,'saveGameWithoutRescue',function(orig,slot){
+ J.tw.published=false
  const sys=$gameSystem
  if(!sys._twinHome)sys._twinHome=crypto.randomBytes(10).toString('hex')
  const done=ok=>{
@@ -148,6 +149,7 @@ wrap(DataManager,'saveGame',function(orig,slot){
    const team=native().map(a=>capture(a,sys._twinHome))
    const updates=J.tw.guests().map(a=>({key:a._twinSource.key,progress:returned(a)}))
    put('world'+w,{version:1,world:w,slot,at:Date.now(),team,updates})
+   J.tw.published=true
    J.log('PUBLISHED',slot,team.length,updates.length)
   }catch(e){fail(e)}
   return ok

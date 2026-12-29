@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto')
+const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto')
 const join=path.join,exists=fs.existsSync
 const fail=m=>{throw new Error(m)}
 function real(p){return fs.realpathSync.native(path.resolve(p))}
@@ -29,7 +29,7 @@ function build(args){
  const bin=['nw.exe','Game.exe'].find(x=>exists(join(nw,x)))
  if(!bin||!exists(join(nw,'nw.dll')))fail('需要独立 NW.js Windows x64 运行时')
  for(const [i,src] of [dq,pa].entries()){
-  for(const p of ['index.html','js/plugins.js','data/System.json','data/Actors.json','data/Skills.json','js/plugins/JAH_StatusMenuCore.js',...(i?['mod/hwgoe-shim.js','js/plugins/HY_LvUpSkill.js']:[])])if(!exists(join(src,p)))fail('缺少 '+join(src,p))
+  for(const p of ['index.html',i?'img/titles1/login.rpgmvp':'img/titles1/login.png','js/plugins.js','data/System.json','data/Actors.json','data/Skills.json','js/plugins/JAH_StatusMenuCore.js',...(i?['mod/hwgoe-shim.js','js/plugins/HY_LvUpSkill.js']:[])])if(!exists(join(src,p)))fail('缺少 '+join(src,p))
   const db=JSON.parse(fs.readFileSync(join(src,'data/System.json'),'utf8'))
   const digest=crypto.createHash('sha256')
   for(const key of ['Actors','Classes','Skills','States','Weapons','Armors','CommonEvents']){
@@ -44,7 +44,7 @@ function build(args){
  const tmp=join(out,'compiler'),base=join(tmp,'build')
  fs.mkdirSync(base,{recursive:true})
  const sources=['legacy','rules','group13','growth16','extra16','extra17','levels14','uiData','make17']
- for(const f of [...sources.map(k=>k+'.cjs'),...['storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas'].map(k=>k+'.js')])copy(join(__dirname,f),join(tmp,f))
+ for(const f of [...sources.map(k=>k+'.cjs'),...['storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','cover','modern'].map(k=>k+'.js')])copy(join(__dirname,f),join(tmp,f))
  for(const [i,src] of [dq,pa].entries()){
   const dir=join(base,String(i)),www=join(dir,'www')
   fs.mkdirSync(www,{recursive:true})
@@ -63,21 +63,32 @@ function build(args){
   copy(join(__dirname,'start.js'),join(www,'start.js'))
   copy(join(nw,bin),join(dir,'Game.exe'))
   for(const f of ['nw.dll','nw_elf.dll','icudtl.dat','locales','swiftshader','d3dcompiler_47.dll','ffmpeg.dll','libEGL.dll','libGLESv2.dll','node.dll','nw_100_percent.pak','nw_200_percent.pak','resources.pak','v8_context_snapshot.bin','snapshot_blob.bin'])if(exists(join(nw,f)))copy(join(nw,f),join(dir,f))
-  fs.writeFileSync(join(dir,'package.json'),JSON.stringify({name:'twinmv-local-'+i,main:'www/index.html',window:{title:i?'再刷一把 · 双世界':'大千世界 · 双世界',width:1152,height:720,toolbar:false,show:false},'chromium-args':'--force-color-profile=srgb'}))
+  fs.writeFileSync(join(dir,'package.json'),JSON.stringify({name:'twinmv-local-'+i,main:'www/index.html',window:{title:i?'再刷一把 · 双世界':'大千世界 · 双世界',width:1152,height:720,toolbar:false,show:false},'chromium-args':'--force-color-profile=srgb --autoplay-policy=no-user-gesture-required'}))
  }
- for(const name of ['rules','extra16','extra17','growth16','levels14','uiData','make17'])cp.execFileSync(process.execPath,[name+'.cjs'],{cwd:tmp,stdio:'inherit'})
+ for(const name of ['rules','extra16','extra17','growth16','levels14','uiData','make17']){
+  if(!process.versions.nw)cp.execFileSync(process.execPath,[name+'.cjs'],{cwd:tmp,stdio:'inherit'})
+  else {
+   const prior=process.cwd()
+   try{
+    process.chdir(tmp)
+    for(const key of Object.keys(require.cache))if(key.startsWith(tmp+path.sep))delete require.cache[key]
+    require(join(tmp,name+'.cjs'))
+   }finally{process.chdir(prior)}
+  }
+ }
  for(const i of [0,1]){
   const r=JSON.parse(fs.readFileSync(join(base,String(i),'rules.json'),'utf8'))
   if(r.order.length!==[1573,807][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
  }
  fs.renameSync(base,join(out,'build'))
+ if(exists(join(nw,'credits.html')))copy(join(nw,'credits.html'),join(out,'credits.html'))
  for(const f of ['run.cjs','Play.cmd'])copy(join(__dirname,f),join(out,f))
  console.log('构建成功，请运行',join(out,'Play.cmd'))
 }
 async function main(){
  const args=process.argv.slice(2)
  if(args.length)return build(args)
- const prompt=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout})
+ const prompt=require('readline/promises').createInterface({input:process.stdin,output:process.stdout})
  try{
   for(const label of ['大千世界游戏根目录','再刷一把的 www 目录','NW.js 运行时目录','新的输出目录（必须不存在）']){
    const val=(await prompt.question(label+' > ')).trim().replace(/^"|"$/g,'')
@@ -87,4 +98,5 @@ async function main(){
  }finally{prompt.close()}
  build(args)
 }
-main().catch(e=>{console.error(e.message);process.exitCode=1})
+module.exports=build
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1})

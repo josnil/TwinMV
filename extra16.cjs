@@ -3,7 +3,7 @@ const r=require('./build/0/rules.json'),cov=require('./build/0/coverage.json'),d
 const poison=db('States')[33]
 assert(poison.note.includes('<DoT Formula: 300>')&&poison.maxTurns===3)
 if(!r.stateMap[33]){
- const id=r.extra.at(-1).id+1
+ const id=r.extra[r.extra.length-1].id+1
  assert(id===1024)
  r.stateMap[33]=id
  r.extra.push({...poison,id,twinState:33,twinEffect:{bonus:{},amps:{},fixed:{},regen:0},note:'',iconIndex:8,overlay:0,message1:'',message2:'',message3:'',message4:'',dotAnimation:0,dotFormula:'var value = 300; healing = false;',dotElement:0,dotVariance:0})

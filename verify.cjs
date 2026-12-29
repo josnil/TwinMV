@@ -1,6 +1,6 @@
 'use strict'
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const root=process.argv[2]
+const fs=require('fs'),path=require('path'),assert=require('assert/strict')
+const root=process.versions.nw?process.env.TWIN_OUTPUT:process.argv[2]
 if(!root)throw Error('node verify.cjs 输出目录')
 function read(...parts){return fs.readFileSync(path.join(root,...parts),'utf8')}
 function json(...parts){return JSON.parse(read(...parts))}
@@ -33,4 +33,6 @@ for(const w of ['0','1']){
 }
 assert.equal(Object.keys(json('build','0','special17.json').gear17).length,199)
 assert(read('build','twin.js').includes('t.itemRates17'))
+assert(read('build','twin.js').includes('twinPortal'))
+assert(read('build','twin.js').includes('DataManager.maxSavefiles=()=>1'))
 console.log('结构检查通过。此检查不启动游戏。')
