@@ -21,7 +21,7 @@ J.cover=function(strength,save,go){
  '#twin #music{top:22px;right:24px;border-radius:20px;padding:7px 16px;font-size:14px}'+
  '#twin small{font-size:13px;color:#c1c7d4}'+
  '</style><header>双世界</header>'+
- '<section><div class="art"></div><button class="world">大千世界</button><aside><label for="power">现代化强度　<b></b></label><input id="power" type="range" min="0.5" max="5" step="0.5"><small></small></aside></section>'+
+ '<section><div class="art"></div><button class="world">大千世界</button><aside><label for="power">现代化强度　<b></b></label><input id="power" type="range" min="0.5" max="5" step="0.5"></aside></section>'+
  '<section><div class="art"></div><button class="world">再刷一把</button><footer>独立存档　·　双向穿越<br><small>地图按 F6 管理异界旅伴</small></footer></section><button id="music">♫　音乐开</button>'
  document.body.appendChild(layer)
  const arts=layer.querySelectorAll('.art'),slider=layer.querySelector('input')
@@ -34,8 +34,7 @@ J.cover=function(strength,save,go){
  slider.value=strength
  function refresh(){
   const n=+slider.value
-  layer.querySelector('b').textContent='× '+n.toFixed(1)
-  layer.querySelector('small').textContent='掉率与经验　初期 '+2*n+' 倍　/　小明 30 级 '+8*n+' 倍'
+  layer.querySelector('b').textContent=n===2?'正常':'× '+n.toFixed(1)
  }
  slider.oninput=refresh;refresh()
  slider.onchange=()=>save(+slider.value)
