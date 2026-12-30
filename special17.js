@@ -4,7 +4,7 @@ const t=J.tw
 if(t.w)return
 const {wrap}=t,{gear17,cleanses,curses,state}=JSON.parse(require('fs').readFileSync(require('path').join(J.base,'special17.json'),'utf8'))
 const ap=Game_Actor.prototype,ga=Game_Action.prototype,b=Game_Battler.prototype
-const guest=a=>a&&a._twinSource,has=(a,k)=>guest(a)&&(a._twinSource.learned.includes(k)||t.derive(a).ids.includes(k))
+const guest=a=>a&&a._twinSource,has=(a,k)=>guest(a)&&t.knows19(a,k)
 const on=(a,i)=>a.isStateAffected(state[i])
 const add=(a,i,user)=>{if(a&&a.isAlive()&&state[i]){a.addState(state[i]);if(on(a,i)&&user)a.setStateOrigin(state[i],user)}}
 const actor=a=>+a._twinSource.key.split('-').pop()
@@ -29,9 +29,41 @@ for(const key of ['skillMpCost','skillTpCost'])wrap(ap,key,function(orig,s){
  const value=orig(s),n=rate(this,s,'ConsumeReduce')
  return n?Math.max(0,Math.floor(value*(100-n)/100)):value
 })
-const blood=s=>s&&[2358,2750].includes(s.twinSkill)
+const blood=s=>s&&[2358,2370,2750].includes(s.twinSkill)
 wrap(ap,'canPaySkillCost',function(orig,s){return orig(s)&&(!blood(s)||this.hp>Math.floor(this.mhp*.35))})
 wrap(ap,'paySkillCost',function(orig,s){const v=orig(s);if(blood(s))this.gainHp(-Math.min(this.hp-1,Math.floor(this.mhp*.35)));return v})
+// Source event 527 uses positive HP operations followed by one forced skill.
+// Queue local commands behind the action without executing a foreign event ID.
+const bloodQueued=new WeakSet()
+function finishBlood(action){
+ if(!action)return
+ const s=action.item()
+ if(!s||s.twinSkill!==2358)return
+ const a=action.subject()
+ if(!guest(a)||!a.isAlive()||actor(a)!==64||!has(a,2362)||
+    !$gameParty.inBattle()||!a.isBattleMember()||bloodQueued.has(action))return
+ const follow=t.mapped[2370],who=a.actorId()
+ if(!follow||!state[234]||!state[2]||!$gameTemp.forceActionQueue)return
+ bloodQueued.add(action)
+ // Victory skips the event interpreter. Never leak a forced action onto the map.
+ if(a.opponentsUnit().isAllDead()){
+  a.gainHp(Math.min(99990,a.mhp-a.hp))
+  a.removeState(state[234])
+  return
+ }
+ const queue=(code,...parameters)=>$gameTemp.forceActionQueue({code,indent:0,parameters})
+ for(let i=0;i<10;i++)queue(311,0,who,0,0,9999,false)
+ queue(313,0,who,1,state[234])
+ queue(339,1,who,follow.id,-2)
+ queue(313,0,who,0,state[2])
+}
+// OTB consumes reserved events before the first hit if queued in applyGlobal.
+wrap(BattleManager,'endAction',function(orig,...args){
+ const action=this._action
+ const result=orig(...args)
+ finishBlood(action)
+ return result
+})
 wrap(ga,'itemCri',function(orig,target){
  const n=orig(target),s=this.item()
  return s&&s.twinSkill&&s.damage.critical?Math.min(1,n+rate(this.subject(),s,'SkillCriPush')/100):n
@@ -42,7 +74,7 @@ wrap(ga,'numRepeats',function(orig){
  if(this._twDouble17===undefined)this._twDouble17=Math.random()*100<rate(a,s,'AgainUse')
  return this._twDouble17?n*2:n
 })
-wrap(ga,'setSkill',function(orig,id){delete this._twDouble17;delete this._done17;delete this._mean17;return orig(id)})
+wrap(ga,'setSkill',function(orig,id){bloodQueued.delete(this);delete this._twDouble17;delete this._done17;delete this._mean17;return orig(id)})
 wrap(ga,'targetsForFriends',function(orig){
  if(this.item().twinSkill!==2089)return orig()
  const list=team(this.subject()).slice().sort((a,b)=>(b.mhp-b.hp)-(a.mhp-a.hp)).slice(0,3)
@@ -51,7 +83,7 @@ wrap(ga,'targetsForFriends',function(orig){
 })
 wrap(ga,'targetsForOpponents',function(orig){
  const id=this.item().twinSkill,a=this.subject()
- return ((id===2358&&has(a,2361))||(id===2377&&has(a,2376)))?a.opponentsUnit().aliveMembers():orig()
+ return (([2358,2370].includes(id)&&has(a,2361))||(id===2377&&has(a,2376)))?a.opponentsUnit().aliveMembers():orig()
 })
 wrap(ap,'attackSkillId',function(orig){
  if(guest(this)){
@@ -142,13 +174,20 @@ wrap(ga,'apply',function(orig,p){
  if([2317,2318,2320].includes(id)&&owns(2319))all(230)
  if(id===3316&&owns(3420))enemy(460)
  if(id===743&&owns(677))enemy(60)
- if(id===2358){add(a,235,a);if(!owns(2362))add(a,234,a)}
+ if(id===2358||id===2370){add(a,235,a);add(a,234,a)}
  const go=k=>cast(a,k,p)
  if(id===543){
-  for(const [who,skill] of [[15,632],[14,633],[13,634]]){
-   const x=team(a).find(z=>guest(z)&&actor(z)===who)
-   if(x)cast(x,skill,p)
+  // Event 92 has two independent branches. Never mix actors from different source saves.
+  const origin=a._twinSource.key.split('-').slice(0,2).join('-')+'-'
+  const member=who=>team(a).find(z=>guest(z)&&z._twinSource.key===origin+who)
+  const leader=member(13),mode=leader&&leader._twinSource.trio19
+  if(!mode||mode.team){
+   for(const [who,skill] of [[15,632],[14,633],[13,634]]){
+    const x=member(who)
+    if(x)cast(x,skill,p)
+   }
   }
+  if(mode&&mode.season)for(let i=0;i<3&&leader.isAlive();i++)cast(leader,634,p)
  }
  if(id===521){if(owns(4595)){go(4594);go(1799);go(4594)}if(owns(1798))go(1799)}
  if(id===379&&owns(736)){go(739);if(owns(1801)&&Math.random()<.02)go(1802)}

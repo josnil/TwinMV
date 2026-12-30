@@ -122,8 +122,9 @@ function skillRows(s,a){
  const req=notes.find(x=>/^武器限制/.test(x))
  if(req)list.push([req+(a&&a.isSkillWtypeOk&&a.isSkillWtypeOk(s)?'    已满足':''),'#ffd38d'])
  if(s.damage.type){
-  const el=$dataSystem.elements[s.damage.elementId]||'普通'
-  list.push([el+'属性    '+['必中','物理命中','魔法命中'][s.hitType]+'    '+(s.damage.critical?'可暴击':'不可暴击'),'#99d7cf'])
+  const changes=t.context20&&t.context20(a,s)
+  const el=$dataSystem.elements[changes&&changes.element||s.damage.elementId]||'普通'
+  list.push([el+'属性    '+['必中','物理命中','魔法命中'][changes&&changes.sure?0:s.hitType]+'    '+(s.damage.critical?'可暴击':'不可暴击'),'#99d7cf'])
  }
  for(const line of notes.filter(x=>/^(效果|特殊效果|附加|被动效果|特效|技能效果)/.test(x)))list.push([line,'#f6e4b2'])
  if(s.damage.type&&s.damage.formula){

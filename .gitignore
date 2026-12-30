@@ -37,3 +37,17 @@
 !/package.ps1
 !/compiler.html
 !/check18.cjs
+
+!/bonus20.js
+
+!/android/
+/android/*
+!/android/build.ps1
+!/android/pack.py
+!/android/README.md
+!/android/src/
+/android/src/*
+!/android/src/AndroidManifest.xml
+!/android/src/Main.java
+!/android/src/home.html
+!/android/src/start.js

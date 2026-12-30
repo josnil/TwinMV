@@ -127,7 +127,7 @@ function detail(e){
  const meta=modifiers(e)
  const rates17={}
  if(w)for(const m of String(e.note||'').matchAll(/<((?:AgainUse|ConsumeReduce|SkillCriPush)(?:All|Mf|Zj|\d+)):\s*([+-]?[\d.]+)%>/g))rates17[m[1]]=(rates17[m[1]]||0)+Number(m[2])
- return {rates17,format:10,required:levelOf(e)||levelOf(proto),icon:e.iconIndex,quality:e.meta&&e.meta.quality,rolls:e._twinRolls||[],links:(e.note.match(/<Share(?:Learn)?Skill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),original,baseName:proto.name,wtype:e.wtypeId||0,atype:e.atypeId||0,baseParams:proto.params.slice(),upgrades:(e.slotsApplied||[]).slice(),gems,meta,amp:e.elementAmplify||{},flat:e.elementAmplifyN||{},random:!!e.originalBaseItemId}
+ return {bonus20:w&&/<(?:SkillCertainHit|SkillElement|DamageElements|StartRecTp|StartRomEmePushState)/i.test(e.note)?J.tw.parse20(e.note):undefined,rates17,format:10,required:levelOf(e)||levelOf(proto),icon:e.iconIndex,quality:e.meta&&e.meta.quality,rolls:e._twinRolls||[],links:(e.note.match(/<Share(?:Learn)?Skill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),original,baseName:proto.name,wtype:e.wtypeId||0,atype:e.atypeId||0,baseParams:proto.params.slice(),upgrades:(e.slotsApplied||[]).slice(),gems,meta,amp:e.elementAmplify||{},flat:e.elementAmplifyN||{},random:!!e.originalBaseItemId}
 }
 function capture(a,home){
  const suits={}
@@ -138,7 +138,9 @@ function capture(a,home){
  }
  const gear=a.equips().map((e,i)=>e&&({i,detail:detail(e),archive:archive(e),suits:base(e).equipSuit||[],name:e.name,id:e.id,base:e.baseItemId||e.id,slot:e.etypeId,params:e.params.slice(),traits:e.traits,weapon:!!e.wtypeId}))
  const skills=a.skills().filter(Boolean).map(s=>({id:s.id,name:s.name,type:s.stypeId,damage:s.damage,effects:s.effects,scope:s.scope,cost:s.mpCost,tp:s.tpCost,hit:s.hitType}))
- return {class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
+ // Only export eligibility for the source move. Never copy switches to the other world.
+ const trio19=w===1&&a.actorId()===13?{team:a.isLearnedSkill(92),season:!!$gameSwitches.value(272)}:undefined
+ return {trio19,class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
 }
 wrap(DataManager,'saveGameWithoutRescue',function(orig,slot){
  J.tw.published=false

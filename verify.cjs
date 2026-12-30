@@ -6,7 +6,7 @@ function read(...parts){return fs.readFileSync(path.join(root,...parts),'utf8')}
 function json(...parts){return JSON.parse(read(...parts))}
 for(const w of ['0','1']){
  const file=name=>json('build',w,name+'.json')
- const rules=file('rules'),n=w==='0'?1573:807
+ const rules=file('rules'),n=w==='0'?1574:807
  assert.equal(rules.order.length,n)
  assert.equal(new Set(rules.order.map(Number)).size,n)
  assert.equal(Object.keys(rules.dict).length,n)
@@ -35,4 +35,16 @@ assert.equal(Object.keys(json('build','0','special17.json').gear17).length,199)
 assert(read('build','twin.js').includes('t.itemRates17'))
 assert(read('build','twin.js').includes('twinPortal'))
 assert(read('build','twin.js').includes('DataManager.maxSavefiles=()=>1'))
+const rules19=json('build','0','rules.json')
+assert.equal(rules19.dict[2370].baseHits,3)
+assert(!rules19.dict[2370].conditions.length)
+for(const text of ['finishBlood','trio19','knows19'])assert(read('build','twin.js').includes(text))
+assert.deepEqual(rules19.dict[2529].proc.extra,[2542])
+assert.equal(rules19.dict[2542].scope,8)
+for(const k of [2511,2518,2528])for(let i=0;i<5;i++)assert(rules19.dict[k+i])
+assert(read('build','twin.js').includes('rotate20'))
+const effects20=json('build','0','bonus20.json')
+for(const k of [233,412,248,318,338,389,141,464])assert(effects20.states[k]&&states20(effects20.states[k]))
+function states20(id){return rules19.extra.some(x=>x.id===id)||!!json('build','0','www','data','States.json')[id]}
+assert(effects20.tags.w1451.includes('StartRecTp'))
 console.log('结构检查通过。此检查不启动游戏。')

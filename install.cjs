@@ -44,7 +44,7 @@ function build(args){
  const tmp=join(out,'compiler'),base=join(tmp,'build')
  fs.mkdirSync(base,{recursive:true})
  const sources=['legacy','rules','group13','growth16','extra16','extra17','levels14','uiData','make17']
- for(const f of [...sources.map(k=>k+'.cjs'),...['storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','cover','modern'].map(k=>k+'.js')])copy(join(__dirname,f),join(tmp,f))
+ for(const f of [...sources.map(k=>k+'.cjs'),...['storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','cover','modern','bonus20'].map(k=>k+'.js')])copy(join(__dirname,f),join(tmp,f))
  for(const [i,src] of [dq,pa].entries()){
   const dir=join(base,String(i)),www=join(dir,'www')
   fs.mkdirSync(www,{recursive:true})
@@ -78,7 +78,7 @@ function build(args){
  }
  for(const i of [0,1]){
   const r=JSON.parse(fs.readFileSync(join(base,String(i),'rules.json'),'utf8'))
-  if(r.order.length!==[1573,807][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
+  if(r.order.length!==[1574,807][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
  }
  fs.renameSync(base,join(out,'build'))
  if(exists(join(nw,'credits.html')))copy(join(nw,'credits.html'),join(out,'credits.html'))

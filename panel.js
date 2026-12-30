@@ -33,6 +33,11 @@ Panel.prototype.makeCommandList=function(){
   this.addCommand('‹  '+a.name()+'   Lv.'+a.level+'     '+((this.page||0)+1)+' / '+all.length+'      左右切换队员  ›','next')
   const on=tw.joined(a),lv=Math.min(a.level,cap),blocked=r.gear.filter(e=>e&&!tw.isOff(a,e)&&tw.required(e,a)>lv).length
   this.addCommand(on?($gameParty._actors.length>1?'离开队伍    ·    保留进度与装备，返回待命名单':'队伍至少需要一人'):'加入队伍    ·    入队等级 Lv.'+lv+'    ·    将卸下 '+blocked+' 件等级不足的装备','membership',!on||$gameParty._actors.length>1)
+  const form=tw.formation20(a)
+  if(form){
+   const title=form.tier===4?tw.notes[2535+form.index].name:'五行之术 · '+form.name
+   this.addCommand('五行移位    '+title+'    确认切换至「'+form.next+'」','rotate20')
+  }
   for(const e of r.gear.filter(Boolean)){
    const off=tw.isOff(a,e),min=tw.required(e,a),locked=min>a.level
    this.addCommand((locked?'[需 Lv.'+min+']  ':off?'[已卸下]  ':enabled.includes(e)?'[生效中]  ':'[未适配或占用]  ')+e.name+(min?'    Lv.'+min:''),'gear',!locked&&(off||enabled.includes(e)),e.i)
@@ -288,6 +293,10 @@ TwinScene.prototype.create=function(){
   panel.overview()
  })
  panel.select(2)
+ panel.setHandler('rotate20',()=>{
+  if(!tw.rotate20(guests()[panel.page||0]))SoundManager.playBuzzer()
+  panel.refresh();panel.selectSymbol('rotate20');panel.activate()
+ })
  panel.setHandler('growth',()=>detail(growthInfo(guests()[panel.page||0])))
  panel.setHandler('summary',()=>detail(summary(guests()[panel.page||0])))
  panel.setHandler('skill',()=>detail(skillInfo($dataSkills[panel.currentExt()],guests()[panel.page||0])))

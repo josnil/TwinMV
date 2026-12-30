@@ -105,7 +105,7 @@ class Builder:Form {
   bool silent=Array.IndexOf(args,"--quiet")>=0;
   Application.EnableVisualStyles();
   using(var form=new Builder()){
-   form.Text="双世界   /   TwinMV  0.18";form.Width=480;form.Height=164;
+   form.Text="双世界   /   TwinMV  0.20";form.Width=480;form.Height=164;
    form.StartPosition=FormStartPosition.CenterScreen;form.ControlBox=false;
    form.Controls.Add(form.status);
    form.Controls.Add(new ProgressBar{Dock=DockStyle.Bottom,Style=ProgressBarStyle.Marquee});

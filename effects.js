@@ -89,6 +89,33 @@ wrap(ap,'paramPlus',function(orig,k){
 })
 const tags=JSON.parse(require('fs').readFileSync(require('path').join(J.base,'tags.json'),'utf8'))
 const cache=new WeakMap()
+const elements20=[2498,2505,2506,2507,2508]
+const schools20=new Set(elements20.concat([2534],...[2511,2518,2528,2535].map(k=>elements20.map((_,i)=>k+i))))
+function formation20(a){
+ const r=a&&a._twinSource
+ if(w||!r||Number(r.key.split('-').pop())!==71)return null
+ const learned=new Set((r.learned||[]).concat((r.skills||[]).map(s=>s.id)))
+ const owns=k=>learned.has(k)
+ const row=k=>elements20.some((_,i)=>owns(k+i))
+ const tier=owns(2527)||owns(2534)||row(2535)?4:owns(2526)||row(2528)?3:owns(2525)||row(2518)?2:1
+ const current=elements20.findIndex(owns)
+ const index=Number.isInteger(a._twinElement20)&&a._twinElement20>=0&&a._twinElement20<5?a._twinElement20:Math.max(0,current)
+ const ids=[elements20[index],2511+index]
+ if(tier>=2)ids.push(2518+index)
+ if(tier>=3)ids.push(2528+index)
+ if(tier===4)ids.push(2534,2535+index)
+ return {tier,index,ids,name:'火水土木金'[index],next:'水土木金火'[index]}
+}
+function rotate20(a){
+ const form=formation20(a)
+ if(!form||$gameParty.inBattle())return false
+ a._twinElement20=(form.index+1)%5
+ cache.delete(a)
+ a.need_refresh=true
+ a.refresh()
+ return true
+}
+Object.assign(J.tw,{formation20,rotate20})
 function derive(a){
  const r=a._twinSource,gear=sourceGear(a),previous=cache.get(a)
  if(previous&&previous.r===r&&previous.gear.length===gear.length&&gear.every((e,i)=>e===previous.gear[i]))return previous
@@ -109,7 +136,12 @@ function derive(a){
    }else if([13,14].includes(t.code)&&stateMap[t.dataId])traits.push(Object.assign({},t,{dataId:stateMap[t.dataId]}))
   }
  }
- for(const e of r.gear.filter(Boolean))for(const t of e.traits||[])if(t.code===43)blocked.add(t.dataId)
+ // Source ShareLearnSkill temporarily writes equipment grants into _skills.
+ // Restore each grant only from the active instances collected above.
+ for(const e of r.gear.filter(Boolean)){
+  for(const t of e.traits||[])if(t.code===43)blocked.add(t.dataId)
+  if(!w&&e.detail)for(const id of e.detail.links||[])blocked.add(Number(id))
+ }
  for(const [id,steps] of Object.entries(r.suits||{}))for(const b of steps){
   const count=counts[id]||0
   for(const k of b.skills)blocked.add(Number(k))
@@ -133,20 +165,18 @@ function derive(a){
   if((notes[s.id]&&notes[s.id].share)||blocked.has(s.id)||/^(套装|装备[:：]|羁绊|觉醒)/.test(s.name))continue
   if(learned.has(s.id)||mapped[s.id])skills.add(s.id)
  }
- if(!w){
-  const chapters17=skills.has(2527)?3:skills.has(2526)?2:skills.has(2525)?1:0
-  if(chapters17){
-   for(const k of [2498,2511,2518])skills.add(k)
-   if(chapters17>=2)skills.add(2528)
-   if(chapters17>=3){skills.add(2535);skills.add(2534)}
-  }
+ const form=formation20(a)
+ if(form){
+  // The saved rotation is local to this visitor. Replace the previous school as a unit.
+  for(const id of schools20)skills.delete(id)
+  for(const id of form.ids)skills.add(id)
  }
  for(const id of skills)if(notes[id])for(const k of notes[id].links)skills.add(k)
  const passives=[]
  for(const id of skills)if(tags[id]){passives.push(id);mod.push(tags[id])}
  const totals={}
  for(const m of mod)for(const k of Object.keys(m))totals[k]=(totals[k]||0)+(parseFloat(m[k])||0)
- const v={r,gear,special:Array.from(special),extraStats,thresholds,bonuses:Array.from(bonuses),ids:Array.from(skills),passives,mod,totals,traits}
+ const v={r,gear,blocked,special:Array.from(special),extraStats,thresholds,bonuses:Array.from(bonuses),ids:Array.from(skills),passives,mod,totals,traits}
  cache.set(a,v);return v
 }
 wrap(ap,'equipSuitBonusParamEdit',function(orig,kind,k,edit){
@@ -156,6 +186,11 @@ wrap(ap,'equipSuitBonusParamEdit',function(orig,kind,k,edit){
  return local+(stats&&stats[k]||0)
 })
 function available(a){return derive(a).ids}
+function knows(a,id){
+ const v=derive(a)
+ return v.ids.includes(id)||(!v.blocked.has(id)&&!(schools20.has(id)&&formation20(a))&&v.r.learned.includes(id))
+}
+J.tw.knows19=knows
 function aura(a){
  if(w||!window.$gameParty||!a.isActor||!a.isActor())return []
  const lineup=($gameParty._battleMembers||$gameParty._actors||[]).slice(0,$gameParty.maxBattleMembers())
@@ -224,7 +259,7 @@ if(!w){
 }
 function amp(a,k,flat){
  let n=flat?0:statuses(a).reduce((v,s)=>v+(s.twinEffect.amps[k]||0),0),v=derive(a)
- for(const e of v.gear)if(e.detail)n+=Number((flat?e.detail.flat:e.detail.amp)[k])||0
+ for(const e of v.gear)if(e.detail)n+=Number(((flat?e.detail.flat:e.detail.amp)||{})[k])||0
  for(const id of v.passives){
   const raw=tags[id]['Element Amplify '+k]
   if(raw&&raw.endsWith('%')!==flat)n+=parseFloat(raw)/(flat?1:100)
@@ -294,17 +329,24 @@ wrap(Game_Action.prototype,'numRepeats',function(orig){
  const n=orig(),s=this.item(),a=this.subject()
  if(!s||!s.twinSkill||!a||!a._twinSource)return n
  const v=derive(a),r=a._twinSource
- const extra=s.conditions.filter(g=>g.skill?r.learned.includes(g.skill):v.gear.some(e=>e.weapon===g.weapon&&e.detail&&e.detail.original===g.id)).length
+ const extra=s.conditions.filter(g=>g.skill?knows(a,g.skill):v.gear.some(e=>e.weapon===g.weapon&&e.detail&&e.detail.original===g.id)).length
  return n*(s.baseHits+extra+J.tw.stateHits(a,s))
 })
 function targetsFor(a,s,first){
+ if(s.scope===8)return a.friendsUnit().aliveMembers()
+ if(s.scope===11)return [a]
  if(s.scope===2)return a.opponentsUnit().aliveMembers()
  if(s.scope>=3&&s.scope<=6)return Array.from({length:s.scope-2},()=>a.opponentsUnit().randomTarget()).filter(Boolean)
  return [first]
 }
+if(!w)wrap(Game_Action.prototype,'itemCri',function(orig,target){
+ const skill=this.item()
+ if(skill&&skill.twinSkill===2543&&target.isStateAffected(stateMap[26]))return 1
+ return orig(target)
+})
 function chainInfo(a,s){
  const p=s.proc,r=a._twinSource,v=derive(a)
- const has=id=>v.ids.includes(id)||r.learned.includes(id)
+ const has=id=>knows(a,id)
  const allowed=(!p.actor||Number(r.key.split('-').pop())===p.actor)&&(!p.requires||has(p.requires))&&(!p.needs||p.needs.every(id=>v.gear.some(e=>e.weapon===p.weapon&&(e.detail?e.detail.original:e.base)===id)))
  const chance=p.boost&&p.boost.some(has)?p.boostRate:(p.chance===undefined?1:p.chance)
  const ids=p.extra.slice()
@@ -350,7 +392,7 @@ wrap(Game_Action.prototype,'apply',function(orig,target){
  if(!w&&s&&s.twinSkill&&a&&a._twinSource&&target.result().isHit()){
   if(s.twinSkill===623&&target.isStateAffected(stateMap[55])){
    target._twinSinger=a.actorId()
-   if(a._twinSource.learned.includes(624))target.addState(stateMap[56])
+   if(knows(a,624))target.addState(stateMap[56])
   }
   if(s.twinSkill===2275&&target.isStateAffected(stateMap[224]))target._twinDrain=a.actorId()
  }
