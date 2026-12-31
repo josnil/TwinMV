@@ -51,3 +51,9 @@
 !/android/src/Main.java
 !/android/src/home.html
 !/android/src/start.js
+!/android/offline/
+/android/offline/*
+!/android/offline/Builder.cs
+!/android/offline/Sign.cs
+!/android/offline/compile.cjs
+!/android/offline/package.ps1

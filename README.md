@@ -3,11 +3,20 @@
 > **免责声明**
 > 本仓库只提供游戏兼容工具，不提供任何游戏资源，请用户自行下载
 
-## 0.21 安卓开发预览
+## 安卓安装包一键构建 · 0.21 预览版
 
-**尚未在安卓真机或模拟器中完成验证。** 本次发布提供 WebView 容器、触屏操作栏和本地打包脚本。仓库不提供内置游戏的 APK。请使用自己有权使用的游戏文件在本地构建，先用独立新档体验。
+[下载安卓离线构建器（Windows x64）](https://github.com/josnil/TwinMV/releases/download/v0.21.0-android-preview/TwinMV-Android-Offline.exe) · [发布说明与校验值](https://github.com/josnil/TwinMV/releases/tag/v0.21.0-android-preview)
 
-[安卓构建、操作与限制](android/README.md) · [验证记录](TESTING.md)
+1. 在 Windows 10/11 x64 新建空文件夹，放入 **TwinMV-Android-Offline.exe** 和自己有权使用的《大千世界 1》《再刷一把 1》原版 APK，各一份。
+2. 双击构建器。完成后把同目录下的 **TwinMV-Android.apk** 传到安卓设备安装。构建无需联网，无需另装 Android SDK、Java、Python 或 Node.js。
+3. 这是安卓开发预览版。**尚未完成安卓设备上的安装与游玩验证**，请先使用新档。生成的 APK 含两款游戏资源，仅供本地使用，请勿上传。
+
+| 你想生成什么 | 在 Windows 上运行 | 构建结果 |
+| --- | --- | --- |
+| 安卓安装包 | TwinMV-Android-Offline.exe | TwinMV-Android.apk |
+| Windows 游戏目录 | TwinMV-Offline.exe | TwinMV/TwinMV.exe |
+
+[安卓使用说明、签名与故障排查](android/README.md) · [验证记录](TESTING.md)
 
 ## Windows 0.20
 

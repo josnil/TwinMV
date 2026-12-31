@@ -17,7 +17,7 @@ function patch(file,fn){
  const text=fs.readFileSync(file,'utf8'),updated=fn(text)
  fs.writeFileSync(file,updated)
 }
-function build(args){
+function build(args,android=false){
  if(args.length!==4)fail('node install.cjs 大千世界目录 再刷一把目录 NW运行时目录 全新输出目录')
  const [dq,pa,nw]=args.slice(0,3).map(real)
  const out=join(real(path.dirname(path.resolve(args[3]))),path.basename(path.resolve(args[3])))
@@ -27,7 +27,7 @@ function build(args){
   if(!rel.startsWith('..'+path.sep)&&!path.isAbsolute(rel))fail('输出目录必须独立于输入目录和工具目录')
  }
  const bin=['nw.exe','Game.exe'].find(x=>exists(join(nw,x)))
- if(!bin||!exists(join(nw,'nw.dll')))fail('需要独立 NW.js Windows x64 运行时')
+ if(!android&&(!bin||!exists(join(nw,'nw.dll'))))fail('需要独立 NW.js Windows x64 运行时')
  for(const [i,src] of [dq,pa].entries()){
   for(const p of ['index.html',i?'img/titles1/login.rpgmvp':'img/titles1/login.png','js/plugins.js','data/System.json','data/Actors.json','data/Skills.json','js/plugins/JAH_StatusMenuCore.js',...(i?['mod/hwgoe-shim.js','js/plugins/HY_LvUpSkill.js']:[])])if(!exists(join(src,p)))fail('缺少 '+join(src,p))
   const db=JSON.parse(fs.readFileSync(join(src,'data/System.json'),'utf8'))
@@ -61,6 +61,7 @@ function build(args){
    return html
   })
   copy(join(__dirname,'start.js'),join(www,'start.js'))
+  if(android)continue
   copy(join(nw,bin),join(dir,'Game.exe'))
   for(const f of ['nw.dll','nw_elf.dll','icudtl.dat','locales','swiftshader','d3dcompiler_47.dll','ffmpeg.dll','libEGL.dll','libGLESv2.dll','node.dll','nw_100_percent.pak','nw_200_percent.pak','resources.pak','v8_context_snapshot.bin','snapshot_blob.bin'])if(exists(join(nw,f)))copy(join(nw,f),join(dir,f))
   fs.writeFileSync(join(dir,'package.json'),JSON.stringify({name:'twinmv-local-'+i,main:'www/index.html',window:{title:i?'再刷一把 · 双世界':'大千世界 · 双世界',width:1152,height:720,toolbar:false,show:false},'chromium-args':'--force-color-profile=srgb --autoplay-policy=no-user-gesture-required'}))
@@ -81,6 +82,7 @@ function build(args){
   if(r.order.length!==[1574,807][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
  }
  fs.renameSync(base,join(out,'build'))
+ if(android)return
  if(exists(join(nw,'credits.html')))copy(join(nw,'credits.html'),join(out,'credits.html'))
  for(const f of ['run.cjs','Play.cmd'])copy(join(__dirname,f),join(out,f))
  console.log('构建成功，请运行',join(out,'Play.cmd'))
