@@ -4,7 +4,7 @@
 
 ## 双击构建（推荐）
 
-[下载 TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0-android-preview/TwinMV-Android-Offline.exe) · [查看版本与 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.21.0-android-preview)
+[下载 TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Android-Offline.exe) · [查看版本与 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)
 
 构建器在 Windows 10/11 x64（.NET Framework 4.8）上运行，输出文件在安卓上安装。它内置 Node.js、兼容工具和空白安卓宿主，不下载游戏，不需要配置开发环境。
 

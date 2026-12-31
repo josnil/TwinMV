@@ -3,18 +3,22 @@
 > **免责声明**
 > 本仓库只提供游戏兼容工具，不提供任何游戏资源，请用户自行下载
 
-## 安卓安装包一键构建 · 0.21 预览版
+## PC 与安卓离线构建器
 
-[下载安卓离线构建器（Windows x64）](https://github.com/josnil/TwinMV/releases/download/v0.21.0-android-preview/TwinMV-Android-Offline.exe) · [发布说明与校验值](https://github.com/josnil/TwinMV/releases/tag/v0.21.0-android-preview)
+[在同一个发布页下载并核对 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)
+
+两个构建器都在 **Windows 10/11 x64** 上运行。按目标平台下载一个即可。
+
+| 目标平台 | 下载构建器 | 生成结果 |
+| --- | --- | --- |
+| PC · 0.20 稳定版 | [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Offline.exe) | `TwinMV/TwinMV.exe` |
+| 安卓 · 0.21 预览版 | [TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Android-Offline.exe) | `TwinMV-Android.apk` |
+
+## 安卓安装包一键构建 · 0.21 预览版
 
 1. 在 Windows 10/11 x64 新建空文件夹，放入 **TwinMV-Android-Offline.exe** 和自己有权使用的《大千世界 1》《再刷一把 1》原版 APK，各一份。
 2. 双击构建器。完成后把同目录下的 **TwinMV-Android.apk** 传到安卓设备安装。构建无需联网，无需另装 Android SDK、Java、Python 或 Node.js。
 3. 这是安卓开发预览版。**尚未完成安卓设备上的安装与游玩验证**，请先使用新档。生成的 APK 含两款游戏资源，仅供本地使用，请勿上传。
-
-| 你想生成什么 | 在 Windows 上运行 | 构建结果 |
-| --- | --- | --- |
-| 安卓安装包 | TwinMV-Android-Offline.exe | TwinMV-Android.apk |
-| Windows 游戏目录 | TwinMV-Offline.exe | TwinMV/TwinMV.exe |
 
 [安卓使用说明、签名与故障排查](android/README.md) · [验证记录](TESTING.md)
 
@@ -30,7 +34,7 @@ TwinMV 在 Windows 上为《大千世界》与《再刷一把》生成两个独�
 
 ## 0.20 离线构建（Windows 10/11 x64）
 
-1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.20.0/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.20.0)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
+1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
 2. 双击 **TwinMV-Offline.exe**。构建器内置 NW.js 0.54.0 x64，构建时无需联网、安装 Node.js 或手动解压。两款游戏的 APK 需自行准备。
 3. 构建完成后运行 **TwinMV/TwinMV.exe**。旧进度请先按下文复制到新目录，再启动。启动页左侧为大千世界，右侧为再刷一把，右上角可关闭音乐。音乐与图片均取自本地游戏。首次加载请等待。
 4. 两个世界各用 **1 号档**。从封面进入保留原游戏标题菜单。在游戏菜单选 **前往异界**，自动保存当前世界并同步队伍，随后读取异界 1 号档。若对面没有档案会开始新游戏，首次到达后记得存档。已存在的坏档不会自动重开。禁存期间无法穿越，保存或同步失败不会离开。不要同时启动两份游戏。
