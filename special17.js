@@ -92,8 +92,64 @@ wrap(ap,'attackSkillId',function(orig){
  }
  return orig()
 })
+// The source rolls independently for each category, once per successful hit.
+function duration22(a,target,roll){
+ if(!guest(a))return
+ const modifiers=t.derive(a).extras
+ for(const id of (target._states||[]).slice()){
+  const s=$dataStates[id];if(!s)continue
+  const type=curses[s.id]
+  if(!type||!Number.isFinite(target._stateTurns[s.id]))continue
+  for(const mode of ['Add','Reduce']){
+   const chance=modifiers.reduce((sum,m)=>sum+(m[mode]?.[type]||0),0)
+   if(!chance||roll()*100>=chance)continue
+   target._stateTurns[s.id]+=mode==='Add'?1:-1
+   if(target._stateTurns[s.id]<=0)target.removeState(s.id)
+  }
+ }
+}
+t.duration22=duration22
+wrap(ga,'apply',function(orig,target){
+ const result=orig(target)
+ if(target.result().isHit())duration22(this.subject(),target,Math.random)
+ return result
+})
+// Source state 558 stores healing per recipient. Clear it on death and removal.
+const reserve=state[558]
+if(reserve){
+ const bb=Game_BattlerBase.prototype
+ wrap(bb,'resetStateCounts',function(orig,id){
+  const result=orig(id)
+  if(id===reserve)this._reserve22=(this._reserve22||0)+50000
+  return result
+ })
+ wrap(bb,'eraseState',function(orig,id){if(id===reserve)delete this._reserve22;return orig(id)})
+ wrap(bb,'clearStates',function(orig){delete this._reserve22;return orig()})
+ function spend(a){
+  if(!a.isAlive()||!a.isStateAffected(reserve)||!a._reserve22)return
+  const value=Math.min(a.mhp-a.hp,a._reserve22)
+  if(value>0){
+   a._reserve22-=value
+   const saved=a._result
+   try{a._result=new Game_ActionResult();a.gainHp(value);a.startDamagePopup()}finally{a._result=saved}
+  }
+  if(!a._reserve22)a.removeState(reserve)
+ }
+ wrap(ga,'apply',function(orig,target){const v=orig(target);spend(target);return v})
+ wrap(b,'regenerateAll',function(orig){const v=orig();spend(this);return v})
+}
+wrap(ga,'numRepeats',function(orig){
+ const a=this.subject()
+ return orig()+(a?.isActor()&&a.isStateAffected(state[415])?1:0)
+})
+
+
 wrap(b,'isStateAddable',function(orig,id){
  const type=curses[id]
+ if(type&&guest(this)&&t.immunity22){
+  const chance=t.immunity22(this,type)
+  if(chance>0&&Math.random()*100<chance)return false
+ }
  if(this.isActor()&&(type==='诅咒'||type==='魔法')){
   if(guest(this)&&has(this,2953))return false
   if(type==='诅咒'&&(has(this,2814)||t.aura(this).includes(2814)))return false
@@ -112,7 +168,7 @@ wrap(ap,'onBattleStart',function(orig){
  const v=orig()
  if(guest(this)&&this.isBattleMember()&&this.isAlive()){
   if(has(this,3633))this.gainTp(30)
-  if(has(this,2343))add(this.opponentsUnit().randomTarget(),233,this)
+  // Hunter mark is rolled once in bonus20.begin from the source tag.
  }
  return v
 })
@@ -161,7 +217,7 @@ wrap(ga,'apply',function(orig,p){
  if([1170,1172,1173].includes(id)&&owns(1168))add(p,116,a)
  if(id===73)add(a,345,a)
  if(id===1200&&owns(1202))add(a,121,a)
- if(id===4668&&owns(4677))for(const x of team(a))if(guest(x)&&actor(x)===65)add(x,587,a)
+ if((id===4668||id===4667&&actor(a)===95)&&owns(4677))for(const x of team(a))if(guest(x)&&actor(x)===65)add(x,587,a)
  if(id===692)add(a,owns(1260)?125:66,a)
  if([1170,1172].includes(id))p._spring17=a.actorId()
  if([1118,1120,1122,1123].includes(id)&&owns(1121))add(p,115,a)

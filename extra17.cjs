@@ -56,11 +56,14 @@ tags[692]={passiveHarmRi:'10'}
 r.notes[692]={name:s[692].name,links:[],share:false}
 console.log(active.length,r.order.length,cleanses,active.filter(i=>r.dict[i].stypeId<1),r.extra[r.extra.length-1].id)
 for(const [key,val] of Object.entries({rules:r,coverage:cov,tags,special17:{cleanses,curses}}))fs.writeFileSync('build/0/'+key+'.json',JSON.stringify(val))
-const gear17={},stats=[],bonus20={tags:{},states:r.stateMap}
+const gear17={},stats=[],bonus20={equipment22:{},tags:{},states:r.stateMap}
 for(const [prefix,items] of [['w',db('Weapons')],['a',db('Armors')],['s',s]]){
  for(const a of items.filter(Boolean)){
-  const incoming=a.note.match(/<(?:SkillCertainHits|SkillCertainHit|SkillElement\d+|DamageElements|DontEle|StartRecTp|StartRomEmePushState\d+)(?::\s*[+-]?\d+%?)?>/ig)
-  if(incoming)bonus20.tags[prefix+a.id]=incoming.join('')
+  const recognized=a.note.match(/<Custom Parameters>[\s\S]*?<\/Custom Parameters>|<BuffTime(?:Add|Reduce)>[\s\S]*?<\/BuffTime(?:Add|Reduce)>|<(?:SkETypeAllT|SkETypeAll:\s*\d+|RemoveWeaponS:\s*\d+|passiveEARM\d{2}|passiveEWPN\d{2}|passiveSTREG\d{4})>/gi)
+  if(recognized)bonus20.equipment22[prefix+a.id]=recognized.join('\n')
+  const incoming=a.note.match(/<(?:SkillCertainHits|SkillCertainHit|SkillElement\d+|DamageElements|DontEle|StartRec[HMT]p|StartRomEmePushState\d+)(?::\s*[+-]?\d+%?)?>/ig)
+  const immunity=a.note.match(/<ImmunityBuff(?:Obbs)?>[\s\S]*?<\/ImmunityBuff(?:Obbs)?>/ig)
+  if(incoming||immunity)bonus20.tags[prefix+a.id]=[...(incoming||[]),...(immunity||[])].join('')
   const v={}
   for(const [,key,n] of a.note.matchAll(/<((?:AgainUse|ConsumeReduce|SkillCriPush)(?:All|Mf|Zj|\d+)):\s*([+-]?[\d.]+)%>/g))v[key]=+n
   if(prefix==='s'){

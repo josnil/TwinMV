@@ -12,7 +12,7 @@ $bt=Join-Path $Sdk "build-tools/$BuildTools"
 $jar=Join-Path $Sdk "platforms/$Platform/android.jar"
 $env:PATH="$env:JAVA_HOME\bin;$bt;$env:PATH"
 function Run-BuildTool($exe){ & $exe @args; if($LASTEXITCODE){throw "$exe failed"} }
-$apk='TwinMV-0.21-local.apk'
+$apk='TwinMV-0.22-local.apk'
 if(Test-Path $apk){throw 'Move the existing APK to a safe location before rebuilding.'}
 if(!(Test-Path out)){New-Item -Type Directory out | Out-Null}
 Run-BuildTool node --check src/start.js

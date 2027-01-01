@@ -244,6 +244,7 @@ function skillInfo(s,a){
    const ok=v.gear.some(e=>e.weapon===p.weapon&&(e.detail?e.detail.original:e.base)===id)
    rows.push((ok?'已装备    ':'未装备    ')+tw.itemName(p.weapon,id)+'    #'+id)
   }
+  if(p.paths&&info.ids.length)rows.push('追加动作    '+info.ids.map(name).join(' · '))
   if(p.extra.length)rows.push('追加动作    '+p.extra.map(name).join(' · '))
   for(const [key,step,n] of p.optional||[])rows.push(name(key)+'    追加 '+name(step)+' × '+n)
   if(p.boost)rows.push(p.boost.map(name).join(' 或 ')+'    触发率提高至 '+Math.round(p.boostRate*100)+'%')

@@ -29,9 +29,16 @@ Copy-Item "$dir/dex/classes.dex","$android/src/home.html","$android/src/start.js
 Copy-Item $node "$stage/node.exe"
 Copy-Item $license "$stage/NODE-LICENSE.txt"
 Copy-Item "$PSScriptRoot/compile.cjs" $stage
-foreach($f in 'install','verify','make17','legacy','rules','group13','extra16','extra17','levels14','growth16','uiData'){Copy-Item "$tool/$f.cjs" $stage}
+foreach($f in 'install','verify','make17','legacy','rules','group13','extra16','extra17','skill22','levels14','growth16','uiData'){Copy-Item "$tool/$f.cjs" $stage}
 foreach($f in 'start','storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','modern','cover','bonus20'){Copy-Item "$tool/$f.js" $stage}
-[IO.Compression.ZipFile]::CreateFromDirectory($stage,"$dir/payload.zip")
+# Keep entry names portable even when Windows PowerShell uses backslashes.
+$zip=[IO.Compression.ZipFile]::Open("$dir/payload.zip",'Create')
+try {
+ foreach($item in Get-ChildItem -LiteralPath $stage -File -Recurse){
+  $entry=$item.FullName.Substring($stage.Length+1).Replace('\','/')
+  [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$item.FullName,$entry)
+ }
+} finally { $zip.Dispose() }
 $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 Push-Location $PSScriptRoot
 try { Run-Compiler $csc /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/resource:$dir/payload.zip,payload.zip" "/out:$dir/TwinMV-Android-Offline.exe" Builder.cs Sign.cs } finally { Pop-Location }

@@ -4,7 +4,7 @@
 main{display:flex;gap:3vw}button{width:40vw;height:43vh;border:1px solid #ebce88;border-radius:18px;background:linear-gradient(145deg,#23464e,#121e37);color:inherit;font-size:5vw;font-weight:bold}button+button{background:linear-gradient(145deg,#6c3523,#271b2a)}button:active{border:4px solid white}
 h1{font-size:7vh;letter-spacing:.3em;margin:0 0 6vh}small{display:block;font-size:14px;margin-top:3vh;font-weight:normal;color:#ffde9c}p{font-size:14px;margin:5vh 0 0;color:#c5cdda}
 </style><h1>双世界</h1><main><button>大千世界<small></small></button><button>再刷一把<small></small></button></main>
-<p>0.21 · 本地版　穿越前自动保存　两界各保留一个存档</p>
+<p>0.22 · 本地版　穿越前自动保存　两界各保留一个存档</p>
 <script>
 document.querySelectorAll('button').forEach((b,w)=>{
  b.querySelector('small').textContent=TwinHost.exists('/User/'+w+'/file1.rpgsave')?'继续游戏':'开启新游戏'

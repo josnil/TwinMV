@@ -6,7 +6,7 @@ function read(...parts){return fs.readFileSync(path.join(root,...parts),'utf8')}
 function json(...parts){return JSON.parse(read(...parts))}
 for(const w of ['0','1']){
  const file=name=>json('build',w,name+'.json')
- const rules=file('rules'),n=w==='0'?1574:807
+ const rules=file('rules'),n=w==='0'?1679:956
  assert.equal(rules.order.length,n)
  assert.equal(new Set(rules.order.map(Number)).size,n)
  assert.equal(Object.keys(rules.dict).length,n)
@@ -48,3 +48,7 @@ for(const k of [233,412,248,318,338,389,141,464])assert(effects20.states[k]&&sta
 function states20(id){return rules19.extra.some(x=>x.id===id)||!!json('build','0','www','data','States.json')[id]}
 assert(effects20.tags.w1451.includes('StartRecTp'))
 console.log('结构检查通过。此检查不启动游戏。')
+
+
+
+

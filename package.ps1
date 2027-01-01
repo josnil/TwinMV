@@ -11,7 +11,7 @@ try{
  & $csc /nologo /codepage:65001 /target:winexe /optimize+ "/out:$tool\TwinMV.exe" Launcher.cs
  if($LASTEXITCODE){throw 'Launcher compile failed'}
  $files=@('compiler.html','Play.cmd')
- $files+=('install','verify','run','make17','legacy','rules','group13','extra16','extra17','levels14','growth16','uiData'|ForEach-Object {"$_.cjs"})
+ $files+=('install','verify','run','make17','legacy','rules','group13','extra16','extra17','skill22','levels14','growth16','uiData'|ForEach-Object {"$_.cjs"})
  $files+=('start','storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','modern','cover','bonus20'|ForEach-Object {"$_.js"})
  foreach($f in $files){Copy-Item -LiteralPath $f -Destination $tool}
  Set-Content -Encoding ascii -Path "$tool/package.json" -Value '{"name":"twin-compiler","main":"compiler.html","window":{"show":false}}'

@@ -1,10 +1,12 @@
-# TwinMV 0.21 安卓开发预览
+# TwinMV 0.22 安卓开发预览
 
 **安卓运行效果未验证。** 仓库只发布兼容工具，未包含游戏文件、APK、签名密钥或测试存档。请只使用有权使用的本地副本，不要上传打包产物。
 
+0.22 与 PC 构建器共用职业技能、装备词条和套装规则。生成的应用继续使用原包名，版本号为 22。升级前请阅读下方签名说明。
+
 ## 双击构建（推荐）
 
-[下载 TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Android-Offline.exe) · [查看版本与 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)
+[下载 TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Android-Offline.exe) · [查看版本与 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.22.0)
 
 构建器在 Windows 10/11 x64（.NET Framework 4.8）上运行，输出文件在安卓上安装。它内置 Node.js、兼容工具和空白安卓宿主，不下载游戏，不需要配置开发环境。
 
@@ -36,7 +38,7 @@
 
     pwsh -NoProfile -File ./android/build.ps1 -BuildDir 'D:\TwinMV-Fresh\build'
 
-输出为 android/TwinMV-0.21-local.apk。脚本使用本地生成的 signing.p12 和 signing.pass，妥善保管两者，勿提交或分享。保留相同密钥才能覆盖安装后续版本。重新构建前先把旧 APK 移出输出路径。脚本在已有结果时中止。
+输出为 android/TwinMV-0.22-local.apk。脚本使用本地生成的 signing.p12 和 signing.pass，妥善保管两者，勿提交或分享。保留相同密钥才能覆盖安装后续版本。重新构建前先把旧 APK 移出输出路径。脚本在已有结果时中止。
 
 ## 操作设计
 

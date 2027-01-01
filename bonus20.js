@@ -16,14 +16,79 @@ function parse(note){
    if(key.startsWith('skillelement'))v.elements[+key.match(/\d+$/)[0]]=n
   }
  }
+ for(const m of String(note||'').matchAll(/<StartRec(Hp|Mp):\s*([+-]?\d+)(%?)>/ig)){
+  const field=m[1].toLowerCase()
+  if(!v[field])v[field]=[Number(m[2]),!!m[3]]
+ }
+ for(const m of String(note||'').matchAll(/<ImmunityBuff(Obbs)?>([\s\S]*?)<\/ImmunityBuff(?:Obbs)?>/ig)){
+  for(const line of m[2].trim().split(/[\r\n]+/)){
+   const parts=/^([\u4e00-\u9fff]+)(?::\s*(\d+)%\s*)?$/.exec(line.trim())
+   if(!parts||!!parts[2]!==!!m[1])continue
+   if(!v.immune)v.immune={}
+   v.immune[parts[1]]=(v.immune[parts[1]]||0)+(m[1]?Number(parts[2]):100)
+  }
+ }
  return v
 }
 t.parse20=parse
+// Only numeric level coefficients and recognized tags are accepted.
+function gear22(note){
+ const out={}
+ for(const block of note.matchAll(/<Custom Parameters>([\s\S]*?)<\/Custom Parameters>/gi)){
+  for(const m of block[1].matchAll(/^\s*(mhp|mmp|atk|def|mat|mdf|agi|luk)\s*=\s*user\.level(?:\s*\*\s*(\d+))?\s*;\s*$/gmi)){
+   const index='mhp mmp atk def mat mdf agi luk'.split(' ').indexOf(m[1].toLowerCase())
+   ;(out.level||(out.level={}))[index]=Number(m[2]||1)
+  }
+ }
+ for(const block of note.matchAll(/<BuffTime(Add|Reduce)>([\s\S]*?)<\/BuffTime\1>/g)){
+  const key=block[1]
+  for(const m of block[2].matchAll(/^\s*([\u4e00-\u9fff]+):\s*(\d+)%\s*$/gm)){
+   const rates=out[key]||(out[key]={})
+   rates[m[1]]=(rates[m[1]]||0)+Number(m[2])
+  }
+ }
+ for(const m of note.matchAll(/<(passive(?:EARM\d{2}|EWPN\d{2}|STREG\d{4}))>/g))(out.permissions||(out.permissions={}))[m[1]]='1'
+ const type=note.match(/<SkETypeAll:\s*(\d+)>/)
+ if(type)out.weapon=Number(type[1])
+ if(note.includes('<SkETypeAllT>'))out.any=true
+ for(const m of note.matchAll(/<RemoveWeaponS:\s*(\d+)>/g))(out.forbid||(out.forbid=[])).push(Number(m[1]))
+ return Object.keys(out).length?out:null
+}
+t.parseGear22=gear22
+
+
 if(t.w)return
 const path=require('path'),fs=require('fs'),db=JSON.parse(fs.readFileSync(path.join(J.base,'bonus20.json'),'utf8'))
 const table={}
 for(const [k,n] of Object.entries(db.tags))table[k]=parse(n)
 const {wrap}=t,ga=Game_Action.prototype
+const ext={}
+for(const [key,note] of Object.entries(db.equipment22||{}))ext[key]=gear22(note)
+t.item22=e=>e.detail?.extra22||ext[(e.weapon?'w':'a')+(e.detail?.original||e.base)]
+t.skill22=id=>ext['s'+id]
+t.universal22=a=>{
+ const v=t.derive(a)
+ return v.extras.some(x=>x.any||x.weapon&&v.gear.some(e=>e.weapon&&e.detail?.wtype===x.weapon))
+}
+const ap=Game_Actor.prototype
+wrap(ap,'isEquipWtypeOk',function(orig,k){
+ if(this._twinSource&&t.derive(this).extras.some(x=>x.forbid?.includes(k)))return false
+ return orig(k)
+})
+wrap(ap,'param',function(orig,k){
+ return orig(this._twinSource&&(k===2||k===4)&&t.derive(this).ids.includes(4882)?6-k:k)
+})
+const converted=new WeakMap()
+wrap(ga,'item',function(orig){return converted.get(this)||orig()})
+wrap(ga,'evalDamageFormula',function(orig,target){
+ const item=this.item(),a=this.subject()
+ if(!item?.twinSkill||!a?._twinSource||converted.has(this)||!t.derive(a).ids.includes(4883))return orig(target)
+ const formula=item.damage.formula.replace(/\b(atk|mat)\b/g,k=>k==='atk'?'mat':'atk')
+ converted.set(this,{...item,damage:{...item.damage,formula}})
+ try{return orig(target)}finally{converted.delete(this)}
+})
+
+
 const snapshots=new WeakMap()
 function bonuses(a){
  const v=t.derive(a)
@@ -38,6 +103,7 @@ function bonuses(a){
  snapshots.set(v,items)
  return items
 }
+t.immunity22=(a,type)=>bonuses(a).reduce((n,m)=>n+(m.immune?.[type]||0),0)
 function context(a,s){
  if(!s||!s.twinSkill||!a||!a._twinSource)return null
  const id=s.twinSkill
@@ -68,6 +134,8 @@ const mark=db.states[338]
 function begin(a,enemies,roll){
  if(!a||!a._twinSource||!a.isAlive())return
  for(const fx of bonuses(a)){
+  if(fx.hp)a.gainHp(fx.hp[1]?Math.round(a.mhp*fx.hp[0]/100):fx.hp[0])
+  if(fx.mp)a.gainMp(fx.mp[1]?Math.round(a.mmp*fx.mp[0]/100):fx.mp[0])
   if(fx.tp)a.gainTp(fx.tp)
   for(const [source,chance] of fx.random){
    const state=db.states[source]
@@ -114,3 +182,5 @@ wrap(Game_Enemy.prototype,'removeState',function(orig,id){
  return result
 })
 })(Journey)
+
+

@@ -1,6 +1,6 @@
 (function(J){
 const {wrap,w}=J.tw
-const {suitBook,dict,medians,order,stateMap,notes,extra,innate}=JSON.parse(require('fs').readFileSync(require('path').join(J.base,'rules.json'),'utf8'))
+const {equipAttack22={},attackRules22={},disabled22=[],suitBook,dict,medians,order,stateMap,notes,extra,innate}=JSON.parse(require('fs').readFileSync(require('path').join(J.base,'rules.json'),'utf8'))
 const mapped={}
 let initialized=false
 wrap(DataManager,'isDatabaseLoaded',function(orig){
@@ -11,9 +11,11 @@ wrap(DataManager,'isDatabaseLoaded',function(orig){
    if($dataStates[state.id])throw Error('状态编号冲突 '+state.id)
    $dataStates[state.id]=Object.assign(JsonEx.makeDeepCopy($dataStates[4]),state,{meta:{}})
   }
-  for(let id of order){
-   const o=dict[id],template=$dataSkills[w?9:133]
+  for(let id of order.concat(Object.keys(attackRules22).filter(k=>!dict[k]))){
+   const o=dict[id]||attackRules22[id],template=$dataSkills[w?9:133]
    const s=Object.assign(JsonEx.makeDeepCopy(template),o,{id:$dataSkills.length,twinSkill:+id,iconIndex:o.stypeId===1?64:76,description:'【异界】'+o.description})
+   // YEP Target Core processed the host template before the imported scope was assigned.
+   if(DataManager.makeRandomTargets)DataManager.makeRandomTargets(s)
    s.cooldown={};if(o.twinCD)s.cooldown[s.id]=o.twinCD
    if(o.twinSteal&&s.lifeSteal)s.lifeSteal.hpRate=o.twinSteal/100
    $dataSkills.push(s);mapped[id]=s
@@ -22,7 +24,7 @@ wrap(DataManager,'isDatabaseLoaded',function(orig){
  return ok
 })
 const ap=Game_Actor.prototype
-function active(a){const r=a._twinSource;return r?Array.from(new Set(available(a).map(id=>mapped[id]).filter(Boolean))):[]}
+function active(a){const r=a._twinSource;return r?Array.from(new Set(available(a).map(id=>mapped[id]).filter(s=>s&&!s.internal22&&!denied22.has(s.twinSkill)))):[]}
 wrap(ap,'skills',function(orig){
  const list=orig()
  if(!this._twinSource)return list
@@ -59,6 +61,8 @@ function sourceGear(a){
  const slots=a._twinSlots||[],used=[]
  return r.gear.filter(e=>{
   if(!e||J.tw.required(e,a)>a.level||e.slot<1||e.slot>14)return false
+  // A carried two-handed weapon must not force-remove an existing host offhand.
+  if((e.traits||[]).some(t=>t.code===54&&slots.some((slot,i)=>slot===t.dataId&&a._equips[i]?.object())))return false
   if(e.slot>=12){
    const idx=slots.indexOf(e.slot)
    return !isOff(a,e)&&(idx<0||!a._equips[idx]||!a._equips[idx].object())
@@ -69,6 +73,18 @@ function sourceGear(a){
   return !isOff(a,e)&&(!a._equips[idx]||!a._equips[idx].object())
  })
 }
+// Keep host state and local weapon overrides ahead of carried equipment.
+// Never cache a visitor's attack across an F6 swap.
+wrap(ap,'attackSkillId',function(orig){
+ const native=orig()
+ if(!this._twinSource||native!==1)return native
+ for(const e of sourceGear(this)){
+  const id=equipAttack22[(e.weapon?'w':'a')+(e.detail?.original||e.base||e.id)]
+  if(id&&mapped[id]&&!denied22.has(id))return mapped[id].id
+ }
+ return native
+})
+
 const busy=new WeakSet()
 wrap(ap,'paramPlus',function(orig,k){
  const local=orig(k),r=this._twinSource
@@ -79,7 +95,8 @@ wrap(ap,'paramPlus',function(orig,k){
   const base=this.currentClass().params[k][this.level]||1
   const ratio=Math.max(.75,Math.min(1.35,raw/median))
   const gear=sourceGear(this).reduce((sum,e)=>{
-   const p=e.params[k]||0
+   const factor=!w&&J.tw.item22?.(e)?.level?.[k]
+   const p=(e.params[k]||0)+(factor?factor*(this._twinAnchor?J.tw.sourceLevel16(this):r.level):0)
    if(!e.weapon||!e.detail||p<=0)return sum+p
    const key='passiveWPNM'+('0'+e.detail.wtype).slice(-2)
    return sum+p+derive(this).mod.reduce((v,m)=>v+(!m[key]?0:m[key].endsWith('%')?Math.floor(p*parseFloat(m[key])/100):parseFloat(m[key])),0)
@@ -129,8 +146,9 @@ function derive(a){
   if(e.detail)mod.push(e.detail.meta||{})
   for(const t of e.traits||[]){
    if(!Number.isFinite(t.value))continue
+   if(t.code===42&&[1,2].includes(t.dataId)){traits.push({...t,dataId:3-t.dataId});continue}
    if(t.code===43){skills.add(t.dataId);continue}
-   if([21,22,23,32,33,34,61].includes(t.code)||([11,31].includes(t.code)&&t.dataId<=10)){
+   if([21,22,23,32,33,34,53,54,61,62,64].includes(t.code)||([11,31].includes(t.code)&&t.dataId<=10)){
     if(t.code!==32)traits.push(t)
     else if(stateMap[t.dataId])traits.push(Object.assign({},t,{dataId:stateMap[t.dataId]}))
    }else if([13,14].includes(t.code)&&stateMap[t.dataId])traits.push(Object.assign({},t,{dataId:stateMap[t.dataId]}))
@@ -150,7 +168,7 @@ function derive(a){
   if(count)thresholds.push({id,count,min:b.min,adds,name:(book&&book.name)||b.skills.map(k=>notes[k]&&notes[k].name).filter(Boolean)[0]||('套装 '+id)})
   if(count<b.min)continue
   for(const item of adds)extraStats[item.kind][item.index]=(extraStats[item.kind][item.index]||0)+item.amount
-  for(const k of b.states||[])if((w?[513,595]:[79,102,250]).includes(+k))special.add(+k)
+  for(const k of b.states||[])if(suitRates[k]||(w?[513,518,595,696,697,546]:[79,102,250,50,97,559,544]).includes(+k))special.add(+k)
   for(const k of b.states||[])if((w?[477,634]:[41,400,598]).includes(+k)&&!stateMap[k])bonusStates.add(+k)
 
   for(const k of b.skills){bonuses.add(Number(k));skills.add(Number(k))}
@@ -159,12 +177,16 @@ function derive(a){
  }
  for(const id of new Set(resist))traits.push({code:14,dataId:id,value:1})
  for(const id of new Set(states))if(!resist.includes(id)&&$dataStates[id])traits.push(...$dataStates[id].traits.filter(t=>[11,13,14,21,22,23,31,32,33,34,61].includes(t.code)))
+ if(w&&special.has(699))traits.push({code:22,dataId:2,value:.2})
+ if(w&&special.has(518)&&!stateMap[518])traits.push({code:11,dataId:1,value:1.35})
  for(const k of bonusStates)traits.push({code:34,dataId:0,value:w&&k===477?2:1})
  const learned=new Set((r.learned||[]).concat(innate[r.key.split("-").pop()]||[]))
  for(const s of r.skills){
   if((notes[s.id]&&notes[s.id].share)||blocked.has(s.id)||/^(套装|装备[:：]|羁绊|觉醒)/.test(s.name))continue
   if(learned.has(s.id)||mapped[s.id])skills.add(s.id)
  }
+ if(!w)for(const id of [4946,4947,4948,4949])if(learned.has(id)&&!blocked.has(id))skills.add(id)
+ for(const id of denied22)skills.delete(id)
  const form=formation20(a)
  if(form){
   // The saved rotation is local to this visitor. Replace the previous school as a unit.
@@ -172,11 +194,28 @@ function derive(a){
   for(const id of form.ids)skills.add(id)
  }
  for(const id of skills)if(notes[id])for(const k of notes[id].links)skills.add(k)
+ const extras=[]
+ if(!w&&J.tw.item22){
+  for(const e of gear){const m=J.tw.item22(e);if(m)extras.push(m)}
+  for(const id of skills){const m=J.tw.skill22(id);if(m)extras.push(m)}
+  // Equipment tags use source IDs. Skill tags already compiled into tags.json
+  // must not be granted again under a local or untranslated state number.
+  for(const x of extras)if(x.permissions){
+   const granted={}
+   for(const key of Object.keys(x.permissions)){
+    const match=/^passiveSTREG(\d+)$/.exec(key)
+    if(match&&!stateMap[+match[1]])continue
+    const local=match?'passiveSTREG'+String(stateMap[+match[1]]).padStart(4,'0'):key
+    if(!mod.some(m=>m[local])&&![...skills].some(id=>tags[id]?.[local]))granted[local]='1'
+   }
+   if(Object.keys(granted).length)mod.push(granted)
+  }
+ }
  const passives=[]
  for(const id of skills)if(tags[id]){passives.push(id);mod.push(tags[id])}
  const totals={}
  for(const m of mod)for(const k of Object.keys(m))totals[k]=(totals[k]||0)+(parseFloat(m[k])||0)
- const v={r,gear,blocked,special:Array.from(special),extraStats,thresholds,bonuses:Array.from(bonuses),ids:Array.from(skills),passives,mod,totals,traits}
+ const v={r,gear,extras,blocked,special:Array.from(special),extraStats,thresholds,bonuses:Array.from(bonuses),ids:Array.from(skills),passives,mod,totals,traits}
  cache.set(a,v);return v
 }
 wrap(ap,'equipSuitBonusParamEdit',function(orig,kind,k,edit){
@@ -219,9 +258,9 @@ if(!w)wrap(ap,"onBattleStart",function(orig){
  return v
 })
 if(!w)wrap(Game_Action.prototype,"executeHpDamage",function(orig,target,n){
- const revive=n>0&&target.isAlive()&&$gameParty.inBattle()&&statuses(target).find(s=>[114,312,163,252].includes(s.twinState))
+ const revive=n>0&&target.isAlive()&&$gameParty.inBattle()&&statuses(target).find(s=>[114,312,163,252,432,319,329,492].includes(s.twinState))
  const result=orig(target,n)
- if(revive&&target.isDead()){target.removeState(revive.id);target.removeState(target.deathStateId());target.setHp(Math.max(1,Math.floor(target.mhp/2)));target.clearDamagePopup();target.startDamagePopup()}
+ if(revive&&(target.hp<=0||target.isDead())){target.removeState(revive.id);target.removeState(target.deathStateId());target.setHp(Math.max(1,Math.floor(target.mhp/(revive.twinState===329?1:2))));target.clearDamagePopup();target.startDamagePopup()}
  return result
 })
 function total(a,key){
@@ -231,7 +270,7 @@ function total(a,key){
 function shield(a,element){
 
  if(element===undefined)element=1
- return total(a,'passiveHarmRe'+('0'+element).slice(-2))
+ return (adapted.get(a)?.has(element)&&special(a,544)?2000:0)+total(a,'passiveHarmRe'+('0'+element).slice(-2))
 }
 function passBonus(a,skill){
  let pct=0,fixed=0
@@ -294,7 +333,7 @@ wrap(ap,'traitObjects',function(orig){
  return traits.length?result.concat([{traits,meta:{},note:''}]):result
 })
 wrap(ap,'isSkillWtypeOk',function(orig,skill){
- if(orig(skill))return true
+ if(orig(skill)||(!w&&skill.twinSkill&&this._twinSource&&J.tw.universal22(this)))return true
  return !!(this._twinSource&&skill.twinSkill&&sourceGear(this).some(e=>e.weapon&&e.detail&&e.detail.wtype>0&&[skill.requiredWtypeId1,skill.requiredWtypeId2].includes(e.detail.wtype)))
 })
 wrap(Game_Action.prototype,'applyCritical',function(orig,val){
@@ -332,6 +371,40 @@ wrap(Game_Action.prototype,'numRepeats',function(orig){
  const extra=s.conditions.filter(g=>g.skill?knows(a,g.skill):v.gear.some(e=>e.weapon===g.weapon&&e.detail&&e.detail.original===g.id)).length
  return n*(s.baseHits+extra+J.tw.stateHits(a,s))
 })
+// Actions with a normal target followed by a party-wide hit keep that order.
+const visitorHits22=new WeakMap()
+wrap(Game_Action.prototype,'makeTargets',function(orig){
+ const list=orig(),s=this.item(),a=this.subject()
+ if(!s?.twinSkill||!a?._twinSource||!list.length)return list
+ if(s.splash22)for(let i=0;i<s.splash22;i++)list.push(...a.opponentsUnit().aliveMembers())
+ if(s.mark22){
+  const recipient=s.mark22.length===1&&s.twinSkill!==1284?a:list[0]
+  if(s.mark22.length===1&&recipient.isStateAffected(s.mark22[0]))list.push(list[0],list[0])
+  visitorHits22.set(this,{recipient,hits:list.length})
+ }
+ return list
+})
+wrap(Game_Action.prototype,'apply',function(orig,target){
+ const s=this.item(),a=this.subject(),value=orig(target)
+ if(!s?.twinSkill||!a?._twinSource)return value
+ if(s.teamHeal22&&target.result().hpDamage>0){
+  const heal=Math.floor(target.result().hpDamage*s.teamHeal22)
+  for(const ally of a.friendsUnit().aliveMembers())ally.gainHp(heal)
+ }
+ const plan=visitorHits22.get(this)
+ if(s.mark22&&plan&&--plan.hits===0){
+  const y=plan.recipient,keys=s.mark22
+  const i=keys.findIndex(k=>y.isStateAffected(k))
+  if(i<keys.length-1){
+   if(i>=0)y.removeState(keys[i])
+   y.addState(keys[i+1])
+  }
+  visitorHits22.delete(this)
+ }
+ return value
+})
+
+
 function targetsFor(a,s,first){
  if(s.scope===8)return a.friendsUnit().aliveMembers()
  if(s.scope===11)return [a]
@@ -344,21 +417,120 @@ if(!w)wrap(Game_Action.prototype,'itemCri',function(orig,target){
  if(skill&&skill.twinSkill===2543&&target.isStateAffected(stateMap[26]))return 1
  return orig(target)
 })
+// Keep the formula and the receiving world's variables intact.
+wrap(Game_Action.prototype,'evalDamageFormula',function(orig,target){
+ const skill=this.item()
+ if(skill?.thunder22&&this.subject()?._twinSource){
+  const a=this.subject(),b=target
+  const mp=Math.min(Math.ceil(b.mp*.5),Math.ceil(a.mmp*.5))
+  const tp=Math.min(Math.ceil(b.tp*.5),Math.ceil(a.maxTp()*.5))
+  b.gainHp(-3000);b.gainMp(-mp);b.gainTp(-tp)
+  return Math.ceil(tp*.5)
+ }
+ if(skill?.stance22||skill?.noBase22)return 0
+ if(!skill?.variable22||!this.subject()?._twinSource)return orig(target)
+ const a=this.subject(),b=target,v=[0,Number(a._twinSource.sourceVar22)||0]
+ const value=skill.twinSkill===449?650+a.mat*4.3-b.mdf*1.8+v[1]*10:400+a.mat*4-b.mdf*1.8+v[1]*10
+ return Math.max(0,value)
+})
+wrap(Game_Action.prototype,'makeTargets',function(orig){
+ const skill=this.item()
+ if(w&&skill?.twinSkill===1200&&this.subject()?._twinSource){
+  const target=this.subject().opponentsUnit().randomTarget()
+  return target?this.repeatTargets([target]):[]
+ }
+ if(!skill?.distinct22||!this.subject()?._twinSource)return orig()
+ const pool=this.subject().opponentsUnit().aliveMembers().slice()
+ if(pool.length<=skill.distinct22)return this.repeatTargets(pool)
+ const pick=()=>pool.splice(Math.randomInt(pool.length),1)[0]
+ return this.repeatTargets([pick(),pick()])
+})
+// Cost and per-action effects apply only to appended visitor skills.
+function hp22(a,s){return s.hpCost22===-1?Math.ceil(a.hp/2):s.hpCost22}
+wrap(ap,'canPaySkillCost',function(orig,s){
+ return (!s.hpCost22||this.hp>hp22(this,s))&&orig(s)
+})
+wrap(ap,'paySkillCost',function(orig,s){
+ const hp=hp22(this,s),result=orig(s)
+ if(hp)this.gainHp(-hp)
+ return result
+})
+wrap(Game_Action.prototype,'applyGlobal',function(orig){
+ const result=orig(),s=this.item(),a=this.subject()
+ if(a?._twinSource&&s?.gold22){
+  if($gameParty.gold()>=1500)$gameParty.loseGold(1500)
+  else for(const member of $gameParty.members())if(member.isAlive())member.gainHp(-3000)
+ }
+ if(a?._twinSource&&s?.quake22)for(const e of a.opponentsUnit().aliveMembers())e.gainHp(-s.quake22)
+ if(a?._twinSource&&s?.self22)a.addState(s.self22)
+ return result
+})
+if(w)wrap(Game_Action.prototype,'executeDamage',function(orig,target,value){
+ if(this.isHpEffect()&&value>0)for(const s of statuses(this.subject())){
+  const rate=s.twinEffect.confirm22
+  if(rate)value+=Math.sign(rate)*Math.ceil(value*Math.abs(rate))
+ }
+ return orig(target,value)
+})
+// RPG Maker may use the active turn battler for scripted follow-ups.
+wrap(Game_Action.prototype,'itemEffectAddState',function(orig,target,effect){
+ const result=orig(target,effect)
+ const id=effect.dataId
+ if(this.item()?.twinSkill&&this.subject()?._twinSource&&$dataStates[id]?.twinEffect?.confirm22!==undefined&&
+    target.result().addedStates.includes(id)&&target.isStateAffected(id))target.setStateOrigin(id,this.subject())
+ return result
+})
+wrap(Game_Battler.prototype,'regenerateHp',function(orig){
+ const result=orig()
+ if(!$gameParty.inBattle()||!this.isAlive())return result
+ for(const s of statuses(this))if(s.twinEffect.drain22){
+  const source=this.stateOrigin(s.id)
+  if(!source||source===this||!source.isAlive())continue
+  const n=Math.ceil(source.mat*5*this.elementRate(6))
+  source.gainHp(n);this.gainHp(-n)
+  if(this.isDead())this.performCollapse()
+ }
+ return result
+})
+if(w)wrap(Game_Action.prototype,'executeDamage',function(orig,target,value){
+ if(value>0&&this.isHpEffect()&&target.isActor()&&statuses(target).some(s=>s.twinEffect.link22)){
+  const members=target.friendsUnit().aliveMembers()
+  if(members.includes(target)){
+   value=Math.floor(value/members.length)
+   for(const member of members)if(member!==target){
+    member.gainHp(-value)
+    if(member.isDead())member.performCollapse()
+   }
+  }
+ }
+ return orig(target,value)
+})
 function chainInfo(a,s){
  const p=s.proc,r=a._twinSource,v=derive(a)
+ if(p.needsState22&&!a.isStateAffected(p.needsState22))return {ready:false,chance:1,ids:[]}
+ if(p.paths){
+  const actor=Number(r.key.split('-').pop())
+  const test=([kind,id,yes])=>yes===(kind===3?knows(a,id):v.gear.some(e=>!!e.weapon===(kind===4)&&(e.detail?e.detail.original:e.base)===id))
+  const ids=p.paths.filter(x=>(!x.actor||x.actor===actor)&&x.tests.every(test)).map(x=>x.step)
+  return {ready:!!ids.length||!!(p.tpSkill22&&knows(a,p.tpSkill22)),chance:1,ids}
+ }
  const has=id=>knows(a,id)
  const allowed=(!p.actor||Number(r.key.split('-').pop())===p.actor)&&(!p.requires||has(p.requires))&&(!p.needs||p.needs.every(id=>v.gear.some(e=>e.weapon===p.weapon&&(e.detail?e.detail.original:e.base)===id)))
  const chance=p.boost&&p.boost.some(has)?p.boostRate:(p.chance===undefined?1:p.chance)
  const ids=p.extra.slice()
  for(const [skill,step,num] of p.optional||[])if(has(skill))for(let i=0;i<num;i++)ids.push(step)
- return {ready:allowed&&(!!p.mark||ids.length>0),chance,ids}
+ return {ready:allowed&&(!!p.mark||!!p.tp22||ids.length>0),chance,ids}
 }
 function follow(a,s){
  if(!s||!s.proc||!a||!a._twinSource)return []
  const p=s.proc,info=chainInfo(a,s)
  if(!info.ready||(info.chance<1&&Math.random()>=info.chance))return []
  if(p.mark)return [{twinMark:p.mark}]
- const ids=info.ids
+ const ids=info.ids.filter(id=>!denied22.has(id))
+ if(p.mantra22){let n=3+Math.randomInt(4);if(n===3&&knows(a,1518))n=6;return ids.slice(0,n).map(k=>mapped[k])}
+ if(p.snake22)return a.isStateAffected(stateMap[549])?[mapped[1283]]:a.isStateAffected(stateMap[548])?[mapped[1282]]:[]
+ if(p.bonusRoll22&&Math.randomInt(100)>=69)ids.push(2291)
+ if(p.weights22){const roll=Math.randomInt(100);return [mapped[ids[p.weights22.findIndex(n=>roll<n)]]]}
  return (p.random?[ids[Math.randomInt(ids.length)]]:ids).map(id=>mapped[id]).filter(Boolean)
 }
 
@@ -390,7 +562,7 @@ wrap(Game_Action.prototype,'apply',function(orig,target){
  const main=orig(target),s=this.item(),a=this.subject()
  if(!w&&s&&s.twinSkill===4629&&a&&a._twinSource)appendFlameHits(this,orig,a,target)
  if(!w&&s&&s.twinSkill&&a&&a._twinSource&&target.result().isHit()){
-  if(s.twinSkill===623&&target.isStateAffected(stateMap[55])){
+  if([623,2579].includes(s.twinSkill)&&target.isStateAffected(stateMap[55])){
    target._twinSinger=a.actorId()
    if(knows(a,624))target.addState(stateMap[56])
   }
@@ -399,6 +571,11 @@ wrap(Game_Action.prototype,'apply',function(orig,target){
  if(!s||!s.proc||this._twinFollow||!$gameParty.inBattle()||!target.result().isHit()||!a||!a.isAlive())return main
  this._twinFollow=true
  const steps=follow(a,s)
+ if(s.proc.snake22&&chainInfo(a,s).ready&&!a.isStateAffected(stateMap[549])){
+  if(a.isStateAffected(stateMap[548])){a.removeState(stateMap[548]);a.addState(stateMap[549])}
+  else a.addState(stateMap[548])
+ }
+ if(s.proc.tp22&&knows(a,s.proc.tpSkill22||s.proc.requires))a.gainTp(s.proc.tp22)
  for(const step of steps){
   if(step.twinMark){
    for(const enemy of a.opponentsUnit().aliveMembers()){
@@ -408,7 +585,7 @@ wrap(Game_Action.prototype,'apply',function(orig,target){
    continue
   }
   const act=new Game_Action(a,true);act._twinFollow=true;act.setSkill(step.id)
-  for(const other of act.repeatTargets(targetsFor(a,step,s.proc.randomTarget?a.opponentsUnit().randomTarget():target))){
+  for(const other of act.repeatTargets(targetsFor(a,step,s.proc.randomFriend22?a.friendsUnit().randomTarget():s.proc.randomTarget?a.opponentsUnit().randomTarget():target))){
    if(!other||other.isDead()||!a.isAlive())continue
    const prev=other===target?JsonEx.makeDeepCopy(other.result()):null
    act.apply(other)
@@ -465,7 +642,53 @@ if(!w){
 if(w)wrap(Game_BattlerBase.prototype,'paramPlus',function(orig,k){
  return statuses(this).reduce((v,s)=>v+(s.twinEffect.fixed[k]||0),orig(k))
 })
-const specialNames={79:'凯旋 · 胜利恢复生命和魔法 20%',513:'凯旋 · 胜利恢复生命和魔法 30%',595:'凤凰 · 胜利恢复生命和魔法 20%',102:'吞没者 · 消耗魔法后回复三倍生命',250:'魔法盾 · 魔法抵消 30% 生命伤害'}
+const specialNames={696:'魔法盾 · 魔法抵消 40% 生命伤害',697:'魔法吸血 · 消耗魔法后回复三倍生命',79:'凯旋 · 胜利恢复生命和魔法 20%',513:'凯旋 · 胜利恢复生命和魔法 30%',595:'凤凰 · 胜利恢复生命和魔法 20%',102:'吞没者 · 消耗魔法后回复三倍生命',250:'魔法盾 · 魔法抵消 30% 生命伤害'}
+// IDs and rates refer to source-world equipment states, never the host database.
+const suitRates=w?{
+ 514:[2,.15],519:[2,.25],520:[12,.5],547:[2,.55],601:[4,.25],602:[4,.25],
+ 604:[2,.18],609:[2,.23],633:[2,.35],648:[2,.66],656:[2,.40],657:[2,.15],
+ 658:[2,.20],662:[2,.35],668:[2,.10],669:[2,.20],670:[2,.25],691:[2,.75],
+ 700:[2,.75],710:[2,.12],714:[2,.75],717:[2,.90],722:[2,.40],723:[2,.20],725:[2,.12],
+ 694:[0,.20],699:[0,.35],706:[0,.20],709:[0,.12],711:[0,1],724:[0,.20],
+ 515:[-1,.10],644:[-1,.25]
+}:{38:[0,.05],560:[-2,.15],565:[-3,.15],597:[-2,.03]}
+for(const [id,[kind,rate]] of Object.entries(suitRates)){
+ const when=kind>0?'来源武器类型 '+kind:kind===-1?'远程普攻':kind===-2?'来源魔法':kind===-3?'来源战技':'生命伤害'
+ specialNames[id]=when+' · 额外伤害 '+Math.round(rate*100)+'%'
+}
+const adapted=new WeakMap()
+Object.assign(specialNames,{518:'铁蒺藜 · 物理元素承伤 135%',546:'团结 · 存活队员分摊伤害',544:'自适应头盔 · 受击后对应元素减伤',50:'普攻附加雷电伤害',97:'普攻附加风伤害',559:'普攻附加物理伤害'})
+function confirmSuit(action,a,n){
+ if(!a||!a._twinSource||!$gameParty.inBattle()||n<=0||!action.isHpEffect())return n
+ const v=derive(a),types=v.gear.filter(e=>e.weapon).map(e=>e.detail?.wtype)
+ for(const id of v.special){
+  const spec=suitRates[id]
+  if(!spec)continue
+  const [kind,rate]=spec
+  if(kind>0&&!types.includes(kind))continue
+  if(kind===-1&&(!action.isAttack()||![7,8,12].includes(types[0])))continue
+  if(kind<=-2&&(!action.item()?.twinSkill||action.item().stypeId!==(kind===-2?1:2)))continue
+  n+=Math.ceil(n*rate)
+ }
+ return n
+}
+function runeHits(action,a,target,n){
+ if(!a?._twinSource||!action.isAttack()||!action.isHpEffect())return
+ for(const id of derive(a).special){
+  const hit=id===559?[1,Math.ceil(n*.2)]:id===50?[5,1250]:id===97?[6,5250]:null
+  if(!hit||!target.isAlive()||(id!==559&&!action.isPhysical()))continue
+  const old=target._result
+  try{
+   target._result=new Game_ActionResult()
+   target.gainHp(-Math.ceil(target.elementRate(hit[0])*hit[1]))
+   target.startDamagePopup()
+   if(target.isDead())target.performCollapse()
+  }finally{target._result=old}
+ }
+}
+wrap(ap,'onBattleEnd',function(orig,...args){adapted.delete(this);return orig(...args)})
+
+
 function special(a,id){return !!(a&&a._twinSource&&derive(a).special.includes(id))}
 function victory(a){
  if(!a||!a._twinSource||!a.isAlive())return
@@ -506,21 +729,40 @@ function applyTriggered(a,target,list){
  }
 }
 
-if(!w){
+{
  wrap(ap,'paySkillCost',function(orig,s){
   const start=this.mp,result=orig(s)
-  if(start>this.mp&&$gameParty.inBattle()&&this.isAlive()&&special(this,102)){
+  if(start>this.mp&&$gameParty.inBattle()&&this.isAlive()&&special(this,w?697:102)){
    const saved=this._result;this._result=new Game_ActionResult();try{this.gainHp(Math.ceil((start-this.mp)*3));if(!Array.isArray(this._damagePopup))this.clearDamagePopup();this.startDamagePopup()}finally{this._result=saved}
   }
   return result
  })
  wrap(Game_Action.prototype,'executeHpDamage',function(orig,target,n){
   const a=this.subject(),s=this.item()
+  n=confirmSuit(this,a,n)
+  if(w){
+   if(n>0&&$gameParty.inBattle()&&special(target,546)&&target.isAlive()){
+    const team=$gameParty.aliveMembers()
+    if(team.includes(target)){
+     n=Math.floor(n/team.length)
+     for(const ally of team)if(ally!==target){
+      ally.gainHp(-n);ally.startDamagePopup();ally.clearResult()
+      if(ally.isDead())ally.performCollapse()
+     }
+    }
+   }
+   if(n>0&&$gameParty.inBattle()&&target.isAlive()&&special(target,696)){
+    const cost=Math.min(target.mp,Math.floor(n*0.4))
+    if(cost>0){target.gainMp(-cost);n-=cost}
+   }
+   return orig(target,n)
+  }
   if($gameParty.inBattle()&&target.isAlive()){
    if(n>0){
+    runeHits(this,a,target,n)
     for(const buff of statuses(target)){
-     if(n<=0||![332,361].includes(buff.twinState))continue
-     const exempt=buff.twinState===361?3:11
+     if(n<=0||![332,361,480,564].includes(buff.twinState))continue
+     const exempt=({361:3,480:4,564:5})[buff.twinState]||11
      const elements=this.getItemElements?this.getItemElements():[s.damage.elementId]
      if(!elements.includes(exempt))n=0
      target.removeState(buff.id)
@@ -534,7 +776,13 @@ if(!w){
     applyTriggered(a,target,blessings(a))
    }
   }
-  return orig(target,n)
+  const result=orig(target,n)
+  if(n>0&&target.isAlive()&&$gameParty.inBattle()&&special(target,544)){
+   const seen=adapted.get(target)||new Set()
+   for(const k of this.getItemElements?this.getItemElements():[s.damage.elementId])if(k>=1&&k<=9)seen.add(k)
+   adapted.set(target,seen)
+  }
+  return result
  })
 }
 Object.assign(J.tw,{specialNames,blessings,hitStates,triggerTag,victory})
@@ -592,7 +840,7 @@ if(!w){
  const has13=(a,id)=>!!(a&&a._states&&a._states.includes(stateMap[id]))
  for(const method of ['skillMpCost','skillTpCost'])wrap(Game_BattlerBase.prototype,method,function(orig,skill){
   const cost=orig(skill)
-  return has13(this,540)?Math.max(0,Math.floor(cost*0.75)):cost
+  return has13(this,594)?0:has13(this,540)?Math.max(0,Math.floor(cost*0.75)):cost
  })
  if(Game_Battler.prototype.lifeSteal){
   const stealing=new WeakSet()
@@ -621,8 +869,95 @@ if(!w){
 
 Object.assign(J.tw,{eventTag,eventsFor,applyGroup})
 
+
+// 0.22 final batch. Only mapped visitor actions can use these hooks.
+const denied22=new Set(disabled22)
+J.tw.denied22=denied22
+const forbidden22=s=>!!s&&denied22.has(s.twinSkill)
+wrap(ap,'canUse',function(orig,item){return !forbidden22(item)&&orig(item)})
+wrap(ap,'canPaySkillCost',function(orig,item){return !forbidden22(item)&&orig(item)})
+const shape22=new WeakMap(),monkey22=new WeakMap()
+if(w)wrap(ap,'skills',function(orig){
+ const list=orig()
+ return shape22.has(this)&&!list.includes(mapped[12])?list.concat(mapped[12]):list
+})
+wrap(ap,'onBattleEnd',function(orig){
+ shape22.delete(this);monkey22.delete(this)
+ return orig()
+})
+if(w)wrap(ap,'battlerName',function(orig){
+ if(!this._twinSource)return orig()
+ const name=this.isStateAffected(stateMap[732])?'amz2':this.isStateAffected(stateMap[731])?'amz1':shape22.get(this)
+ return name&&J.tw.shape22(name)||orig()
+})
+const ga22=Game_Action.prototype
+wrap(ga22,'applyGlobal',function(orig){
+ if(forbidden22(this.item()))return
+ return orig()
+})
+// Match the source target sequence: two direct hits then four sweeps.
+if(!w)wrap(ga22,'repeatTargets',function(orig,targets){
+ const list=orig(targets)
+ if(this.item()?.twinSkill!==4470||!this.subject()?._twinSource)return list
+ const enemies=this.subject().opponentsUnit().aliveMembers()
+ for(let i=0;i<4;i++)list.push(...enemies)
+ return list
+})
+if(!w)wrap(ga22,'executeHpDamage',function(orig,target,n){
+ if(n>=target.hp&&target.hp>0&&target.isStateAffected(stateMap[566]))n=target.hp-1
+ return orig(target,n)
+})
+function grant22(target,id,source){
+ const key=stateMap[id]
+ target.addState(key)
+ if(target.isStateAffected(key))target.setStateOrigin(key,source)
+}
+wrap(ga22,'apply',function(orig,target){
+ const s=this.item(),id=s?.twinSkill
+ if(!id)return orig(target)
+ if(forbidden22(s))return
+ const a=this.subject()
+ if(!a?._twinSource)return orig(target)
+ const result=orig(target)
+ if(!target.result().isHit())return result
+ if(w){
+  if(id===13){shape22.set(a,'JiangMianQiShi');target.result().success=true}
+  if(id===248||id===249)a.removeState(stateMap[id===248?732:731])
+  if(id===1503&&target.isAlive()){
+   // Final equipment hits remove the venom. Other builds keep it.
+   const weapon=sourceGear(a).some(e=>e.weapon&&e.detail?.original===582)
+   if(weapon)target.removeState(stateMap[617]);else grant22(target,617,a)
+   if(knows(a,1505))for(const b of a.opponentsUnit().aliveMembers())grant22(b,618,a)
+  }
+  if((id===693||id===730)&&!this._slam22&&sourceGear(a).some(e=>!e.weapon&&e.detail?.original===422)){
+   this._slam22=true
+   for(const b of a.opponentsUnit().aliveMembers()){b.gainHp(-2000);if(b.isDead())b.performCollapse()}
+  }
+ }else{
+  if(id===141&&!this._curse22&&!a._twinSource.seal22){
+   this._curse22=true
+   if(Math.randomInt(1001)===1)for(const b of a.opponentsUnit().aliveMembers())b.addState(b.deathStateId())
+  }
+  if(id===4470&&!this._staff22&&a._twinSource.key.endsWith('-36')&&knows(a,4469)){
+   this._staff22=true
+   const count=monkey22.get(a)||0
+   const next=Math.randomInt(5)===0?4471:count===3?4472:0
+   monkey22.set(a,next?0:count+1)
+   if(next){
+    const act=new Game_Action(a,true)
+    act.setSkill(mapped[next].id)
+    const enemies=a.opponentsUnit().aliveMembers()
+    for(const other of act.repeatTargets([target]).concat(...Array(4).fill(enemies)))if(other.isAlive())act.apply(other)
+   }
+  }
+ }
+ return result
+})
+
 J.tw.chainInfo=chainInfo
 J.tw.follow=follow
 
 Object.assign(J.tw,{isOff,keyFor,migrateOff,starting,passBonus,tags,notes,aura,mapped,gear:sourceGear,passives:a=>derive(a).passives,bonuses:a=>derive(a).bonuses,shield,derive,amp})
 })(Journey)
+
+

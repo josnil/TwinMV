@@ -17,7 +17,7 @@ internal sealed class Builder:Form {
  readonly bool quiet;
  Builder(bool silent){
   quiet=silent;
-  Text="TwinMV · 安卓离线构建器 0.21";
+  Text="TwinMV · 安卓离线构建器 0.22";
   AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(536,196);StartPosition=FormStartPosition.CenterScreen;
   FormBorderStyle=FormBorderStyle.FixedDialog;ControlBox=false;BackColor=Color.White;
   Font=new Font("Microsoft YaHei UI",10);

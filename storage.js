@@ -14,7 +14,7 @@ const manager=window.SaveManager||window.StorageManager
    const st=fs.statSync(f),sig=st.size+'|'+st.mtimeMs,hit=cache.get(f)
    if(hit&&hit.sig===sig)return hit.text
    let text=baseRead.apply(this,arguments)
-   if(typeof text==='string'&&text.length&&!/^\s*[\[{]/.test(text)){
+   if(typeof text==='string'&&text.length&&!/^\s*[\[{"]/.test(text)){
     const expanded=require('zlib').inflateSync(Buffer.from(text,'base64'),{maxOutputLength:67108864}).toString('utf8')
     if(!/^\s*[\[{]/.test(expanded))throw Error('旧档内容不完整')
     text=expanded

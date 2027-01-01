@@ -5,16 +5,23 @@
 
 ## PC 与安卓离线构建器
 
-[在同一个发布页下载并核对 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)
+[在同一个发布页下载并核对 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.22.0)
 
 两个构建器都在 **Windows 10/11 x64** 上运行。按目标平台下载一个即可。
 
 | 目标平台 | 下载构建器 | 生成结果 |
 | --- | --- | --- |
-| PC · 0.20 稳定版 | [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Offline.exe) | `TwinMV/TwinMV.exe` |
-| 安卓 · 0.21 预览版 | [TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Android-Offline.exe) | `TwinMV-Android.apk` |
+| PC · 0.22 | [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Offline.exe) | `TwinMV/TwinMV.exe` |
+| 安卓 · 0.22 预览版 | [TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Android-Offline.exe) | `TwinMV-Android.apk` |
 
-## 安卓安装包一键构建 · 0.21 预览版
+## 0.22 更新
+
+- 补充双向职业技能与装备被动，修复套装重复计数、武器替换普攻和随机目标丢失。原有伤害倍率保持不变。
+- 再刷装备进入大千后，种族伤害加成按零处理。跨界消耗品技能继续禁用。觉醒、空白及依赖原世界剧情的效果不保证可用。
+- 请在新目录重新构建，先备份存档。首次更新后，在来源世界重新保存一次，再切换世界刷新旅伴与装备数据。
+- 安卓版仍是预览版。重建时保留同一 Windows 账户下的签名身份，避免无法覆盖安装。详见[签名和升级](android/README.md#签名和升级)。
+
+## 安卓安装包一键构建 · 0.22 预览版
 
 1. 在 Windows 10/11 x64 新建空文件夹，放入 **TwinMV-Android-Offline.exe** 和自己有权使用的《大千世界 1》《再刷一把 1》原版 APK，各一份。
 2. 双击构建器。完成后把同目录下的 **TwinMV-Android.apk** 传到安卓设备安装。构建无需联网，无需另装 Android SDK、Java、Python 或 Node.js。
@@ -22,7 +29,7 @@
 
 [安卓使用说明、签名与故障排查](android/README.md) · [验证记录](TESTING.md)
 
-## Windows 0.20
+## Windows 0.22
 
 TwinMV 在 Windows 上为《大千世界》与《再刷一把》生成两个独立运行目录。你可以在来源世界保存队伍，切换到另一个世界，在地图按 **F6** 邀请旅伴。两个世界的地图、剧情、任务与原生存档各自保留。
 
@@ -30,11 +37,11 @@ TwinMV 在 Windows 上为《大千世界》与《再刷一把》生成两个独�
 
 [技术路径](TECHNICAL.md) · [验证记录与限制](TESTING.md)
 
-本地 0.20 支持在大千世界地图按 F6 选择诸葛孔明，再用「五行移位」循环换阵。当前阵型随接收端存档保留。新增部分装备的开战回 TP、施加状态、必中与元素转换。旧快照如需实例词条，先在来源世界重新保存。
+支持在大千世界地图按 F6 选择诸葛孔明，再用「五行移位」循环换阵。当前阵型随接收端存档保留。新增部分装备的开战回 TP、施加状态、必中与元素转换。旧快照如需实例词条，先在来源世界重新保存。
 
-## 0.20 离线构建（Windows 10/11 x64）
+## 0.22 离线构建（Windows 10/11 x64）
 
-1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.21.0/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.21.0)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
+1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.22.0)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
 2. 双击 **TwinMV-Offline.exe**。构建器内置 NW.js 0.54.0 x64，构建时无需联网、安装 Node.js 或手动解压。两款游戏的 APK 需自行准备。
 3. 构建完成后运行 **TwinMV/TwinMV.exe**。旧进度请先按下文复制到新目录，再启动。启动页左侧为大千世界，右侧为再刷一把，右上角可关闭音乐。音乐与图片均取自本地游戏。首次加载请等待。
 4. 两个世界各用 **1 号档**。从封面进入保留原游戏标题菜单。在游戏菜单选 **前往异界**，自动保存当前世界并同步队伍，随后读取异界 1 号档。若对面没有档案会开始新游戏，首次到达后记得存档。已存在的坏档不会自动重开。禁存期间无法穿越，保存或同步失败不会离开。不要同时启动两份游戏。

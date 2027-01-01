@@ -43,7 +43,7 @@ function build(args,android=false){
  fs.mkdirSync(out)
  const tmp=join(out,'compiler'),base=join(tmp,'build')
  fs.mkdirSync(base,{recursive:true})
- const sources=['legacy','rules','group13','growth16','extra16','extra17','levels14','uiData','make17']
+ const sources=['legacy','rules','group13','growth16','extra16','extra17','skill22','levels14','uiData','make17']
  for(const f of [...sources.map(k=>k+'.cjs'),...['storage','send','receive','effects','party','growth','panel','nativeUI','special17','atlas','cover','modern','bonus20'].map(k=>k+'.js')])copy(join(__dirname,f),join(tmp,f))
  for(const [i,src] of [dq,pa].entries()){
   const dir=join(base,String(i)),www=join(dir,'www')
@@ -66,7 +66,7 @@ function build(args,android=false){
   for(const f of ['nw.dll','nw_elf.dll','icudtl.dat','locales','swiftshader','d3dcompiler_47.dll','ffmpeg.dll','libEGL.dll','libGLESv2.dll','node.dll','nw_100_percent.pak','nw_200_percent.pak','resources.pak','v8_context_snapshot.bin','snapshot_blob.bin'])if(exists(join(nw,f)))copy(join(nw,f),join(dir,f))
   fs.writeFileSync(join(dir,'package.json'),JSON.stringify({name:'twinmv-local-'+i,main:'www/index.html',window:{title:i?'再刷一把 · 双世界':'大千世界 · 双世界',width:1152,height:720,toolbar:false,show:false},'chromium-args':'--force-color-profile=srgb --autoplay-policy=no-user-gesture-required'}))
  }
- for(const name of ['rules','extra16','extra17','growth16','levels14','uiData','make17']){
+ for(const name of ['rules','extra16','extra17','skill22','growth16','levels14','uiData','make17']){
   if(!process.versions.nw)cp.execFileSync(process.execPath,[name+'.cjs'],{cwd:tmp,stdio:'inherit'})
   else {
    const prior=process.cwd()
@@ -79,7 +79,7 @@ function build(args,android=false){
  }
  for(const i of [0,1]){
   const r=JSON.parse(fs.readFileSync(join(base,String(i),'rules.json'),'utf8'))
-  if(r.order.length!==[1574,807][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
+  if(r.order.length!==[1679,956][i]||r.order.some(k=>!r.dict[k]))fail('数据库规则数不符，请核对版本')
  }
  fs.renameSync(base,join(out,'build'))
  if(android)return

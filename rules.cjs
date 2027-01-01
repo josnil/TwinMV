@@ -85,6 +85,9 @@ for(let w of [0,1]){
     for(const m of JSON.parse(b[field]||'[]').map(JSON.parse)){
      const index=keys.split(' ').indexOf(m.ParamName)
      if(index<0||Number(m.ParamRate)!==1||!Number.isFinite(+m.ParamPlus))throw Error(key+' '+field)
+     // GT_EquipSuitCore assigns each stat within a tier. Later rows replace earlier rows, including zero.
+     const prior=adds.findIndex(a=>a.kind===kind&&a.index===index)
+     if(prior>=0)adds.splice(prior,1)
      if(+m.ParamPlus)adds.push({kind,index,amount:+m.ParamPlus})
     }
    }

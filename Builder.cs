@@ -97,15 +97,25 @@ class Builder:Form {
    Directory.Move(output,dest);
    Report("正在清理临时文件…");
   }finally{
-   if(Path.GetDirectoryName(tmp).TrimEnd('\\')==root.TrimEnd('\\')&&Path.GetFileName(tmp).StartsWith(".twin-"))
-    try{Directory.Delete(tmp,true);}catch(IOException){}catch(UnauthorizedAccessException){}
+   // NW.js helper processes can briefly retain nw.exe and nw_elf.dll.
+   if(Path.GetDirectoryName(tmp).TrimEnd('\\')==root.TrimEnd('\\') && Path.GetFileName(tmp).StartsWith(".twin-")){
+    for(int attempt=0;attempt<12 && Directory.Exists(tmp);attempt++){
+     try{
+      if((File.GetAttributes(tmp)&FileAttributes.ReparsePoint)!=0)break;
+      Directory.Delete(tmp,true);
+      break;
+     }catch(IOException){}catch(UnauthorizedAccessException){}
+     System.Threading.Thread.Sleep(100+attempt*50);
+    }
+    if(Directory.Exists(tmp))Console.Error.WriteLine("临时目录仍在使用，稍后可手动清理："+tmp);
+   }
   }
  }
  [STAThread] static int Main(string[] args){
   bool silent=Array.IndexOf(args,"--quiet")>=0;
   Application.EnableVisualStyles();
   using(var form=new Builder()){
-   form.Text="双世界   /   TwinMV  0.20";form.Width=480;form.Height=164;
+   form.Text="双世界   /   TwinMV  0.22";form.Width=480;form.Height=164;
    form.StartPosition=FormStartPosition.CenterScreen;form.ControlBox=false;
    form.Controls.Add(form.status);
    form.Controls.Add(new ProgressBar{Dock=DockStyle.Bottom,Style=ProgressBarStyle.Marquee});

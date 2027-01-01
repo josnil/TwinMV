@@ -26,16 +26,29 @@ function img(a){
  }
  return o
 }
-const shapeKey='Twin_1_'+crypto.createHash('sha256').update('sv_actors/7eREK1G').digest('hex').slice(0,20)
+// Reuse the local actor-image cache without copying foreign event scripts.
+const forms22=['JiangMianQiShi','amz1','amz2']
+if(!w)wrap(Scene_Map.prototype,'start',function(orig){
+ const v=orig()
+ for(const name of forms22)img({characterIndex:()=>0,faceIndex:()=>0,characterName:()=>'',faceName:()=>'',battlerName:()=>name})
+ return v
+})
+function shape22(name){
+ if(!forms22.includes(name))return
+ const key='Twin_0_'+crypto.createHash('sha256').update('sv_actors/'+name).digest('hex').slice(0,20)
+ return fs.existsSync(p.join(dir,key+'.png'))?key:null
+}
+const foreign22={270:'7eREK1G',226:'2_Brown',287:'8_Green',284:'Shaolin monk powered up-export',394:'Imp_Normal_YED'}
+const key22=name=>'Twin_1_'+crypto.createHash('sha256').update('sv_actors/'+name).digest('hex').slice(0,20)
 if(w){
  wrap(Scene_Map.prototype,'start',function(orig){
   const value=orig()
-  img({characterIndex:()=>0,faceIndex:()=>0,characterName:()=>'',faceName:()=>'',battlerName:()=>'7eREK1G'})
+  for(const name of Object.values(foreign22))img({characterIndex:()=>0,faceIndex:()=>0,characterName:()=>'',faceName:()=>'',battlerName:()=>name})
   return value
  })
 }else{
  wrap(Game_Actor.prototype,'battlerName',function(orig){
-  if(this._states&&this._states.some(id=>$dataStates[id]&&$dataStates[id].twinState===270)&&fs.existsSync(p.join(dir,shapeKey+'.png')))return shapeKey
+  for(const id of this._states||[]){const name=foreign22[$dataStates[id]?.twinState];if(name&&fs.existsSync(p.join(dir,key22(name)+'.png')))return key22(name)}
   return orig()
  })
 }
@@ -127,7 +140,7 @@ function detail(e){
  const meta=modifiers(e)
  const rates17={}
  if(w)for(const m of String(e.note||'').matchAll(/<((?:AgainUse|ConsumeReduce|SkillCriPush)(?:All|Mf|Zj|\d+)):\s*([+-]?[\d.]+)%>/g))rates17[m[1]]=(rates17[m[1]]||0)+Number(m[2])
- return {bonus20:w&&/<(?:SkillCertainHit|SkillElement|DamageElements|StartRecTp|StartRomEmePushState)/i.test(e.note)?J.tw.parse20(e.note):undefined,rates17,format:10,required:levelOf(e)||levelOf(proto),icon:e.iconIndex,quality:e.meta&&e.meta.quality,rolls:e._twinRolls||[],links:(e.note.match(/<Share(?:Learn)?Skill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),original,baseName:proto.name,wtype:e.wtypeId||0,atype:e.atypeId||0,baseParams:proto.params.slice(),upgrades:(e.slotsApplied||[]).slice(),gems,meta,amp:e.elementAmplify||{},flat:e.elementAmplifyN||{},random:!!e.originalBaseItemId}
+ return {extra22:w?J.tw.parseGear22(e.note||""):undefined,bonus20:w&&/<(?:SkillCertainHit|SkillElement|DamageElements|ImmunityBuff|StartRec[HMT]p|StartRomEmePushState)/i.test(e.note)?J.tw.parse20(e.note):undefined,rates17,format:10,required:levelOf(e)||levelOf(proto),icon:e.iconIndex,quality:e.meta&&e.meta.quality,rolls:e._twinRolls||[],links:(e.note.match(/<Share(?:Learn)?Skill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),original,baseName:proto.name,wtype:e.wtypeId||0,atype:e.atypeId||0,baseParams:proto.params.slice(),upgrades:(e.slotsApplied||[]).slice(),gems,meta,amp:e.elementAmplify||{},flat:e.elementAmplifyN||{},random:!!e.originalBaseItemId}
 }
 function capture(a,home){
  const suits={}
@@ -140,7 +153,7 @@ function capture(a,home){
  const skills=a.skills().filter(Boolean).map(s=>({id:s.id,name:s.name,type:s.stypeId,damage:s.damage,effects:s.effects,scope:s.scope,cost:s.mpCost,tp:s.tpCost,hit:s.hitType}))
  // Only export eligibility for the source move. Never copy switches to the other world.
  const trio19=w===1&&a.actorId()===13?{team:a.isLearnedSkill(92),season:!!$gameSwitches.value(272)}:undefined
- return {trio19,class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
+ return {trio19,seal22:w&&$gameSwitches.value(272),sourceVar22:w?0:Number($gameVariables.value(1))||0,class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
 }
 wrap(DataManager,'saveGameWithoutRescue',function(orig,slot){
  J.tw.published=false
@@ -159,5 +172,5 @@ wrap(DataManager,'saveGameWithoutRescue',function(orig,slot){
  const result=orig(slot)
  return result&&result.then?result.then(done):done(result)
 })
-J.tw={levelOf,detail,modifiers,dir,read,put,wrap,fail,roster,native,progress,returned,img,w}
+J.tw={shape22,levelOf,detail,modifiers,dir,read,put,wrap,fail,roster,native,progress,returned,img,w}
 })(Journey)
