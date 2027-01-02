@@ -151,6 +151,8 @@ wrap(b,'isStateAddable',function(orig,id){
   if(chance>0&&Math.random()*100<chance)return false
  }
  if(this.isActor()&&(type==='诅咒'||type==='魔法')){
+  if($gameParty.inBattle()&&$gameParty.battleMembers().includes(this)&&
+     $gameParty.battleMembers().some(a=>guest(a)&&a.isAlive()&&t.derive(a).bonuses.includes(4392)))return false
   if(guest(this)&&has(this,2953))return false
   if(type==='诅咒'&&(has(this,2814)||t.aura(this).includes(2814)))return false
  }

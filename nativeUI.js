@@ -138,6 +138,7 @@ function skillRows(s,a){
 function gearRows(e,a){
  const d=eqData(e),v=e.detail||{},list=[]
  list.push([[data.slots[e.slot],t.required(e,a)?'需 Lv.'+t.required(e,a):'',v.random?'随机装备':'',v.upgrades&&v.upgrades.length?'强化 +'+v.upgrades.length:'','已生效'].filter(Boolean).join('   ·   '),'#97e6d8'])
+ if(t.drinkGlove(e))list.push(['跨界不提供击杀回魔。','#ffd38d'])
  const params=e.params.map((n,i)=>n?['生命','魔法','攻击','防御','魔攻','魔防','敏捷','幸运'][i]+' '+(n>0?'+':'')+n:'').filter(Boolean)
  for(let i=0;i<params.length;i+=3)list.push([params.slice(i,i+3).join('      '),'#e4eafa'])
  if(v.gems&&v.gems.length){
@@ -146,7 +147,7 @@ function gearRows(e,a){
   list.push(['镶嵌    '+Array.from(gems,([name,n])=>name+(n>1?' ×'+n:'')).join(' · '),'#c9bfff'])
  }
  for(const line of t.showRolls(v))list.push([line,'#9adfe1'])
- for(const item of t.derive(a).thresholds)if(e.suits.some(id=>+id===+item.id))list.push([item.name+'    '+item.count+'/'+item.min+'件    '+(item.count>=item.min?'已激活':'未激活'),'#f9d282'])
+ for(const item of t.derive(a).thresholds)if(e.suits.some(id=>+id===+item.id))list.push([item.name+'    '+item.count+'/'+item.min+'件    '+(t.missingTier(item.id,item.min)?'缺少部件，无法凑齐':item.count>=item.min?'已激活':'未激活'),'#f9d282'])
  if(d.desc||(d.lines||[]).some(x=>/^(效果|特效|被动|装备效果)/.test(x)))list.push(["原作说明    ·    特效适配情况见 F6","#a4b9d5"])
  for(const s of (d.lines||[]).filter(x=>/^(效果|特效|被动|装备效果)/.test(x)))list.push([s,'#e3decd'])
  if(d.desc)list.push([clean(d.desc).replace(/\n/g,' '),'#c6d2e5'])

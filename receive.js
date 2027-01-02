@@ -72,7 +72,7 @@ function bring(){
   a.initImages()
   if(/^Twin_/.test(a.faceName()))ImageManager.loadFace(a.faceName())
   if(a._twinOff)a._twinOff=J.tw.migrateOff(a,r)
-  a._twinSlots=a.equipSlots().slice();a._twinSource=r
+  a._twinSource=r;a._twinSlots=a.equipSlots().slice()
   const imported=J.tw.joined(a)&&a._twinCapSource15!=null&&r.progress<=a._twinCapSource15+1e-10?0:r.progress
   const incoming=fresh?r.progress:Math.max(imported,J.tw.returned(a))
   const active=J.tw.joined(a),max=active?Math.max(a.level,J.tw.highest(a)):a.maxLevel()
@@ -89,6 +89,7 @@ function bring(){
   if(active)J.tw.restrict(a)
   a.need_refresh=true;a.refresh()
   if(fresh){a.setHp(r.hp>0?Math.max(1,Math.round(a.mhp*r.hp)):0);a.setMp(Math.round(a.mmp*r.mp))}
+  if(w)J.tw.receive27(a,r)
 
  }
  for(let a of native()){

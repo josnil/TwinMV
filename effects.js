@@ -11,9 +11,78 @@ wrap(DataManager,'isDatabaseLoaded',function(orig){
    if($dataStates[state.id])throw Error('状态编号冲突 '+state.id)
    $dataStates[state.id]=Object.assign(JsonEx.makeDeepCopy($dataStates[4]),state,{meta:{}})
   }
+  // Append after the existing imported states, leaving saved IDs unchanged.
+  if(w&&!stateMap[485]){
+   const id=$dataStates.length
+   stateMap[485]=id
+   $dataStates.push(Object.assign(JsonEx.makeDeepCopy($dataStates[extra[0].id]),{
+    id,name:'神灵赐福',iconIndex:64,twinState:485,traits:[],removeAtBattleEnd:true,
+    twinEffect:{fixed:{2:50,3:40,4:50,5:40},bonus:{},amps:{},regen:0}
+   }))
+  }
+  // Keep every earlier save ID (including 485) stable.
+  function visitorState(k,name,turns,traits,fixed={},amps={}){
+   if(stateMap[k])return
+   const id=$dataStates.length
+   stateMap[k]=id
+   $dataStates.push(Object.assign(JsonEx.makeDeepCopy($dataStates[extra[0].id]),{
+    id,name,iconIndex:64,twinState:k,traits,removeAtBattleEnd:true,
+    minTurns:turns||1,maxTurns:turns||1,autoRemovalTiming:turns?2:0,
+    twinEffect:{fixed,amps,bonus:{},regen:0}
+   }))
+  }
+  if(w){
+   visitorState(566,'飞雷神暴击',1,[{code:22,dataId:2,value:.1}])
+   visitorState(629,'决斗艺术',0,[],{2:200},{1:.35})
+   visitorState(552,'风灵',3,[],{6:20},{6:.1})
+   visitorState(345,'特效判断',1,[])
+  }else{
+   visitorState(123,'连斩术',5,[{code:34,dataId:0,value:1}])
+   visitorState(266,'凝神',0,[])
+  }
+
+  const crit26=value=>[{code:22,dataId:2,value}]
+  if(w){
+   visitorState(437,'杀意',0,crit26(.1))
+   visitorState(456,'淘气',1,[1,4].map(dataId=>({code:22,dataId,value:.2})))
+   visitorState(467,'南拳北腿暴击',0,crit26(.2))
+   visitorState(471,'风之气息',2,[],{6:10})
+   visitorState(481,'绿帽加成',2,[],{4:50})
+   visitorState(499,'满弦射击暴击',0,crit26(.7))
+   visitorState(500,'绿帽加成',2,crit26(.3))
+   visitorState(525,'风之气息',2,[],{6:20})
+   visitorState(561,'不灭金身',1,[{code:14,dataId:1,value:1}])
+   visitorState(616,'绿色魔力',0,[],{},{6:.5})
+   for(const k of [509,642,643])visitorState(k,'回血',0,[])
+  }else{
+   visitorState(30,'眩晕（鬼神连环击）',2,[])
+   $dataStates[stateMap[30]].restriction=4
+   for(const k of [39,73])visitorState(k,'暴击增幅',0,crit26(.5))
+   visitorState(40,'神光斩',0,[],{4:100})
+   visitorState(76,'狂风法杖敏捷',2,[],{6:30})
+   visitorState(85,'风动',3,[],{4:75})
+   visitorState(101,'雷电印记',2,[],{2:-20,3:-20,4:-20,5:-20,6:-20,7:-20})
+   visitorState(105,'神圣护盾',3,[])
+   visitorState(106,'霸道真气',0,[])
+   visitorState(108,'三昧真火',0,[])
+   visitorState(109,'追击',0,[])
+   visitorState(437,'杀意',0,crit26(.1))
+   visitorState(467,'南拳北腿暴击',0,crit26(.2))
+   visitorState(571,'火烈盾',3,[],{},{2:.2})
+   for(let i=1;i<=9;i++)$dataStates[stateMap[571]].twinEffect.bonus['passiveHarmRe0'+i]=500
+   visitorState(572,'激光电影',3,[],{4:75,6:100},{5:.2})
+  }
+
+  if(w){
+   visitorState(445,'火焰之力IV',150,[],{},{2:.35})
+   visitorState(207,'吞噬反转',0,[])
+   // Skill 909 specifies a regeneration callback, with no native duration.
+   visitorState(9090,'火球术·吸取',0,[])
+  }
   for(let id of order.concat(Object.keys(attackRules22).filter(k=>!dict[k]))){
    const o=dict[id]||attackRules22[id],template=$dataSkills[w?9:133]
    const s=Object.assign(JsonEx.makeDeepCopy(template),o,{id:$dataSkills.length,twinSkill:+id,iconIndex:o.stypeId===1?64:76,description:'【异界】'+o.description})
+   if(/^A+$/.test(sweeps25.get(+id)||hostile26.get(+id)||''))s.scope=2
    // YEP Target Core processed the host template before the imported scope was assigned.
    if(DataManager.makeRandomTargets)DataManager.makeRandomTargets(s)
    s.cooldown={};if(o.twinCD)s.cooldown[s.id]=o.twinCD
@@ -55,12 +124,42 @@ function migrateOff(a,next){
  return keys
 }
 
+// Only foreign equipment is filtered. Preserve the original instance and its off flag.
+const invalidPrefixes=new Set([1422, 1427, 1428, 1429, 1432, 1433, 1434, 1451, 1453, 1459, 1461, 1463, 1465, 1466, 1467, 1468, 1469, 1687, 1694, 1710])
+const sourceId=e=>Number(e.detail?.original||e.base||e.id)
+const disabledGear=e=>!w&&!!e?.weapon&&invalidPrefixes.has(sourceId(e))
+const drinkGlove=e=>!w&&e&&!e.weapon&&sourceId(e)===632
+const missingTiers=[{"4":[3],"42":[4],"44":[1],"45":[1],"46":[1],"48":[1],"49":[1],"50":[1],"51":[1],"52":[1],"66":[1],"84":[2,4],"97":[1],"98":[1],"99":[2],"101":[3],"107":[4,8],"127":[3,5],"128":[2,4],"129":[2,4],"130":[2,4],"131":[2,4],"132":[2,4],"133":[5],"134":[1],"136":[3],"137":[2],"154":[1]},{"37":[1],"79":[2,4],"99":[2],"138":[1]}][w]
+const missingTier=(id,min)=>!!missingTiers[id]?.includes(Number(min))
+const gearLimits=()=>{
+ const lines=['跨界装备说明    ·    来源：'+(w?'大千世界':'再刷一把')]
+ if(!w){
+  lines.push('以下武器缺少随机词条模板，跨界时整件禁用，原世界仍可使用。')
+  for(const id of invalidPrefixes)lines.push('    #'+id+'    '+J.tw.itemName(true,id))
+  lines.push('麦克莱恩的饮魔手套    ·    跨界不提供击杀回魔。')
+ }
+ lines.push('以下档位在来源游戏中缺少可用部件，无法凑齐。其他档位不受影响。')
+ for(const [id,tiers] of Object.entries(missingTiers))
+  for(const n of tiers)lines.push('    #'+id+'    '+suitBook[id].name+'    ·    '+n+' 件档    缺少部件')
+ return lines
+}
+Object.assign(J.tw,{disabledGear,drinkGlove,missingTier,gearLimits})
+const ryoma=a=>w===1&&a._twinSource?.key?.split('-').pop()==='19'
+if(w){
+ wrap(ap,'isDualWield',function(orig){return ryoma(this)||orig()})
+ wrap(ap,'equipSlots',function(orig){
+  const slots=orig()
+  if(!ryoma(this)||slots[1]!==2)return slots
+  const copy=slots.slice();copy[1]=1;return copy
+ })
+}
 function sourceGear(a){
  const r=a._twinSource
  if(!r)return []
- const slots=a._twinSlots||[],used=[]
+ const slots=(a._twinSlots||[]).slice(),used=[]
+ if(ryoma(a)&&slots[1]===2)slots[1]=1
  return r.gear.filter(e=>{
-  if(!e||J.tw.required(e,a)>a.level||e.slot<1||e.slot>14)return false
+  if(!e||disabledGear(e)||J.tw.required(e,a)>a.level||e.slot<1||e.slot>14)return false
   // A carried two-handed weapon must not force-remove an existing host offhand.
   if((e.traits||[]).some(t=>t.code===54&&slots.some((slot,i)=>slot===t.dataId&&a._equips[i]?.object())))return false
   if(e.slot>=12){
@@ -105,6 +204,9 @@ wrap(ap,'paramPlus',function(orig,k){
  }finally{busy.delete(this)}
 })
 const tags=JSON.parse(require('fs').readFileSync(require('path').join(J.base,'tags.json'),'utf8'))
+// Source tags omitted by the legacy importer. Both games use identical IDs here.
+const grants24={315:{passiveEWPN08:'1'},316:{passiveEWPN11:'1'},587:{passiveEARM03:'1'},641:{passiveEWPN12:'1'},125:{passiveELUP10:'20%'},865:{passiveELUP10:'10%'},1037:{passiveELUP10:'15%'}}
+if(w)for(const [id,m] of Object.entries(grants24))tags[id]={...tags[id],...m}
 const cache=new WeakMap()
 const elements20=[2498,2505,2506,2507,2508]
 const schools20=new Set(elements20.concat([2534],...[2511,2518,2528,2535].map(k=>elements20.map((_,i)=>k+i))))
@@ -185,6 +287,7 @@ function derive(a){
   if((notes[s.id]&&notes[s.id].share)||blocked.has(s.id)||/^(套装|装备[:：]|羁绊|觉醒)/.test(s.name))continue
   if(learned.has(s.id)||mapped[s.id])skills.add(s.id)
  }
+ if(w)for(const id of [41,116,125,135,170,315,316,425,587,641,865,1037])if(learned.has(id)&&!blocked.has(id))skills.add(id)
  if(!w)for(const id of [4946,4947,4948,4949])if(learned.has(id)&&!blocked.has(id))skills.add(id)
  for(const id of denied22)skills.delete(id)
  const form=formation20(a)
@@ -211,6 +314,8 @@ function derive(a){
    if(Object.keys(granted).length)mod.push(granted)
   }
  }
+ if(w&&bonuses.has(624))traits.push({code:34,dataId:0,value:1})
+ if(w&&bonuses.has(899))mod.push({passiveWPNM11:'30'})
  const passives=[]
  for(const id of skills)if(tags[id]){passives.push(id);mod.push(tags[id])}
  const totals={}
@@ -309,7 +414,7 @@ wrap(ap,'elementAmplifyRate',function(orig,k){return orig(k)+(this._twinSource?a
 if(ap.elementAmplifyNRate)wrap(ap,'elementAmplifyNRate',function(orig,k){return orig(k)+(this._twinSource?amp(this,k,true):0)})
 wrap(ap,'iteratePassiveSkill',function(orig,key,cb){
  orig(key,cb)
- if(/^passive(?:ELUP|WPNM)/.test(key))return
+ if(/^passiveELUP/.test(key)||(!w&&/^passiveWPNM/.test(key)))return
  if(this._twinSource)for(const m of derive(this).mod)if(m[key])cb(m[key])
  if(!w&&window.$gameParty&&window.$gameActors&&$gameActors._data&&this._actorId&&$gameActors._data[this._actorId]===this)for(const id of aura(this))if(tags[id][key])cb(tags[id][key])
 })
@@ -369,9 +474,408 @@ wrap(Game_Action.prototype,'numRepeats',function(orig){
  if(!s||!s.twinSkill||!a||!a._twinSource)return n
  const v=derive(a),r=a._twinSource
  const extra=s.conditions.filter(g=>g.skill?knows(a,g.skill):v.gear.some(e=>e.weapon===g.weapon&&e.detail&&e.detail.original===g.id)).length
- return n*(s.baseHits+extra+J.tw.stateHits(a,s))
+ const mud=!w&&s.twinSkill===786&&(v.bonuses.includes(801)||(gear26(a,943)&&gear26(a,944)))
+ return n*(s.baseHits+extra+J.tw.stateHits(a,s)+(mud?1:0))
 })
 // Actions with a normal target followed by a party-wide hit keep that order.
+// Source action sequences, keyed by the visiting skill ID. T = selected target, A = living opponents.
+// Offensive enemy scripts refer to the original player party as "actors".
+// Imported actors must keep the same hostile relationship, never target allies.
+const hostile26=new Map()
+for(const [pattern,ids] of (w?[
+ ['AAAAAA',[1019,1654,1656,1739]],['AAAAA',[1021,1655,1657,1928]],['AAAA',[373]],
+ ['A',[177,1386,1387]],['TA',[1249,1703,1706,1736,1744]]
+]:[
+ ['AAAAA',[961,970,978,1917,1991,1992,2446,2654,2661,2909,3055,3174,4009,4271,4329,4418,4435,771,3048]],
+ ['AAAA',[4339]],['A',[2991,3004,3013,4352,4362]],['TA',[874,979,1300,2911,3887,4348,3009]]
+]))for(const id of ids)hostile26.set(id,pattern)
+
+const sweeps25=new Map()
+function sweep25(pattern,ids){for(const id of ids)sweeps25.set(id,pattern)}
+if(w){
+ sweep25('AAAAA',[198,1002,1020,1661])
+ sweep25('AAAAAA',[378,379,1017,1660,1856])
+ sweep25('AAAAAAAA',[1007,1030])
+ sweep25('A',[1415,1875])
+ sweep25('TA',[439,636,1060,1110,1114,1245,1396,1595,1794,1862,1955])
+ sweep25('TAAA',[1953])
+}else{
+ sweep25('A',[504,2124,2260,2291,2341,2429,3303,3621,4624,4738,4739,1229,3287,1055,3206])
+ sweep25('AAAAA',[821,2843,4719])
+ sweep25('AAAAAA',[2842])
+ sweep25('TA',[263,653,1279,2609,2611,2840,3632,3886,4619,4653,4747])
+ sweep25('TTA',[2639])
+ sweep25('TAAAAA',[2846])
+ sweep25('TTAA',[4461,4460])
+}
+const speed25=new Set(w?[311,802,1579]:[121,491,1226,1358,2121,4592,4694])
+const flame25=new Set(w?[]:[656,754,756,758,760,3668,3670,3672])
+const plans25=new WeakMap()
+function sequence25(a,id,target){
+ const has=k=>knows(a,k),on=(b,k)=>b.isStateAffected(stateMap[k])
+ const pattern=sweeps25.get(id)||hostile26.get(id)
+ if(speed25.has(id))return (w||id!==4694?a.agi:a.atk)>target.agi?'TTT':'TT'
+ if(w){
+  if([1310,1311,1392,1474].includes(id))return gear26(a,937)?'TTTT':on(target,354)?'TTT':'T'
+  if(id===1569)return on(target,627)?'TT':'T'
+  if(id===1325)return on(target,555)?'TTTTT':on(target,554)?'TTT':on(target,553)?'TT':''
+  if([1306,1309,1394].includes(id)){
+   const armor=k=>derive(a).gear.some(e=>!e.weapon&&sourceId(e)===k)
+   return 'T'+(armor(935)?'T':'')+(armor(936)?'A':'')
+  }
+ }else{
+  if([1274,1275,1277,1284].includes(id))return 'TTTTT'
+  if(id===956||id===995)return [1568,1569,1570].every(k=>gear26(a,k))?'TTTT':'TT'
+  if(id===790)return 'T'
+  if(flame25.has(id))return on(target,20)?'TTT':'T'
+  if(id===954||id===1049)return on(target,16)?'TT':'T'
+  if(id===2613)return 'T'+(has(3586)?'T':'')+(on(a,266)?'TT':'')
+  if(id===3286||id===3287||id===3288)return (id===3287?'A':'T').repeat(on(a,368)?2:1)
+  if(id===3291||id===3296)return 'T'.repeat(3+Number(on(a,368))+Number(has(3292))+Number(has(3294)))
+  if(id===1055||id===3206)return has(id===1055?1059:3209)?'AA':'A'
+  if([1098,1102].includes(id))return 'TTT'+(has(1099)?'TT':'')+(has(3967)?'AA':'')
+  if([1212,1218,4654].includes(id))return has(1270)?'TAA':'TA'
+  if([2067,3130,3131].includes(id))return has(4485)?'TTTTTAA':'TTTTT'
+  if(id===2430)return has(2361)?'AAA':'TTT'
+  if(id===2704||id===2709)return has(2701)?'TTTTAA':'TTTT'
+  if(id===3306)return 'T'+(has(3309)?'T':'')+(has(3311)?'TT':'')+(has(4566)?'TA':'')
+  if([3644,3650,4324].includes(id))return 'ATT'+(has(3640)?'T':'')+(has(3940)?'T':'')
+  if(id===3657)return has(4525)?'TA':'T'
+  if(id===4905)return has(4890)?'TTAA':'TTA'
+ }
+ return pattern
+}
+wrap(Game_Action.prototype,'repeatTargets',function(orig,targets){
+ const s=this.item(),a=this.subject(),id=s?.twinSkill
+ if(!id||!a?._twinSource||!targets?.[0])return orig(targets)
+ const seq=sequence25(a,id,targets[0])
+ if(seq==null)return orig(targets)
+ // Preserve host repeat bonuses without repeating the old flat hit count.
+ const unit=s.baseHits+s.conditions.filter(c=>c.skill?knows(a,c.skill):derive(a).gear.some(e=>e.weapon===c.weapon&&e.detail?.original===c.id)).length
+ const copies=Math.max(1,Math.round(this.numRepeats()/Math.max(1,unit)))
+ const all=a.opponentsUnit().aliveMembers(),list=[]
+ const burns=new Set(),seen=new Set()
+ for(let i=0;i<copies;i++){
+  if(flame25.has(id)){
+   for(const b of targets){
+    list.push(b)
+    if(seen.has(b)||b.isStateAffected(stateMap[20]))list.push(b,b)
+    burns.add(list.length);seen.add(b)
+   }
+  }else if(id===3288&&!w){
+   for(const b of targets)for(const k of seq)list.push(b)
+  }else for(const k of seq)list.push(...(k==='A'?all:targets))
+ }
+ plans25.set(this,{id,left:list.length,seq,first:true,burns,index:0})
+ return list
+})
+wrap(Game_Action.prototype,'apply',function(orig,target){
+ const plan=plans25.get(this),a=this.subject(),id=this.item()?.twinSkill
+ if(!plan||plan.id!==id||!a?._twinSource)return orig(target)
+ const add=(b,k)=>{if(b.isAlive()){b.addState(stateMap[k]);if(b.isStateAffected(stateMap[k]))b.setStateOrigin(stateMap[k],a)}}
+ if(plan.first){
+  plan.first=false
+  if(w&&id===1325){
+   if(plan.seq.length===5)add(a,566)
+   for(const k of [553,554,555])if(target.isStateAffected(stateMap[k]))target.removeState(stateMap[k])
+  }
+  if(w&&(id===439||id===1060))add(a,345)
+  if(!w){
+   if((id===1098||id===1102)&&knows(a,1097))for(const b of a.friendsUnit().aliveMembers())add(b,110)
+   if((id===2704||id===2709)&&knows(a,2701))add(a,277)
+   if(id===4460&&knows(a,1202))add(a,121)
+   if([656,1212,1218,4654].includes(id)&&knows(a,1210))add(a,122)
+   if([1226,1229,2121].includes(id)&&knows(a,1230))add(a,123)
+   if(id===954||id===2260)add(a,345)
+  }
+ }
+ const value=orig(target)
+ if(plan.burns.has(++plan.index))add(target,20)
+ if(--plan.left===0){
+  plans25.delete(this)
+  if(w&&[1306,1309,1394].includes(id)&&plan.seq.endsWith('A'))add(a,552)
+  if(!w&&id===2430){add(a,234);add(a,235)}
+  if(w&&id===1579&&plan.seq==='TTT')add(a,629)
+  if(!w&&(id===2609||id===2611))add(a,266)
+  if(!w&&id===2613)a.removeState(stateMap[266])
+ }
+ return value
+})
+
+// Native state and resource commands. Only imported actions get a plan.
+const commands26=new Map(),pending26=new WeakMap()
+function grant26(ids,k,gate=0,who='user',end=false){
+ for(const id of ids){
+  if(!commands26.has(id))commands26.set(id,[])
+  commands26.get(id).push({k,gate,who,end})
+ }
+}
+const special26=new Set(w?[1816,1817,1245,1396,1955,556,558,746,791,661,896,898,1178,1619,1923,1310,1311,1392,1474,1483,1485,1486,1503,1504,1675,1874,1875,1890]:[1180,2840,692,2815,2904,2992,4261,1212,1218,4654,2611,2704,2709,793,956,995,2617,365,401,402,1804,1805,438,448,456,787,788,790,164,515,1065,1067,1068,1073,1265,4278,1083,1086,1223,1311,3882])
+if(w){
+ grant26([607,609,751,753],456)
+ grant26([685],471);grant26([775],481);grant26([780],500)
+ grant26([995,997,1160],509);grant26([1716],642);grant26([1717],643)
+ grant26([1101,1557],525);grant26([1440],561,0,'party')
+ grant26([1416],600,0,'user',true)
+}else{
+ grant26([107,138,143,275,280,283,360,615,784,948,987,1004,1211,1215,1216,1219,1220,1952,1963,1984,2488,2489,3664,3676,4109,4122],122,1210)
+ grant26([1232,1244,1223],123,1230)
+ grant26([2729,2733,2738,2756,3888,2726,2731,2734,2735,2741],285,2736)
+ grant26([1199,1206,4223,1200,1205],121,1202)
+ grant26([1103,1104,2780,2922,1094,1095],110,1097,'party')
+ grant26([1009,1013,1014,1016,1017],101,1015,'target')
+ grant26([1060,4257,4413,4641,4658],105)
+ grant26([1120,1122,3247,1118,1123],115,1121,'target',true)
+ grant26([1170,1173,1172],116,1168,'target')
+ grant26([3246],358,3249,'target')
+ grant26([787,788,966,1005,1031,1043,1955,1966,3765,3973,4238,951,965,1288],76)
+ grant26([1955,1966],118)
+ grant26([1108,1109],111,1110,'target',true)
+ grant26([2702,2703],277,2701)
+ grant26([286],471);grant26([2066],194,0,'party')
+ grant26([163],16,3377,'target',true)
+ grant26([4133],572);grant26([4139],572,0,'party')
+ grant26([4135,4645],571);grant26([4138],437)
+ grant26([1274,1275,1277,1284],126,0,'target',true)
+ grant26([4737],607,0,'user',true)
+ grant26([2358,2370],234,0,'user',true);grant26([2358,2370],235,0,'user',true)
+}
+const gear26=(a,id,weapon=false)=>derive(a).gear.some(e=>!!e.weapon===weapon&&sourceId(e)===id)
+wrap(Game_Action.prototype,'repeatTargets',function(orig,targets){
+ const id=this.item()?.twinSkill,a=this.subject()
+ if(!w&&(id===1172||id===2089)&&a?._twinSource){
+  const wounded=a.friendsUnit().aliveMembers().filter(x=>x.hp<x.mhp).sort((x,y)=>(y.mhp-y.hp)-(x.mhp-x.hp)).slice(0,3)
+  if(wounded.length){
+   while(wounded.length<3)wounded.push(wounded[0])
+   targets=wounded
+  }
+ }
+ const list=orig(targets) // visitor targets
+ if(id&&a?._twinSource&&targets?.length){
+  const all=()=>a.opponentsUnit().aliveMembers()
+  if(w?id===1475:[2428,2432,3651].includes(id)){
+   if(id===3651&&!knows(a,4525))return list
+   return list.flatMap(b=>id===2428||id===2432?all():[b,...all()])
+  }
+  if(!w){
+   if(id===4629&&knows(a,4631))list.splice(4,0,...all())
+   if(id===4471||id===4472)for(let i=0;i<4;i++)list.push(...all())
+  }
+ }
+ if(!id||!a?._twinSource||(!commands26.has(id)&&!special26.has(id)))return list
+ const counts=new Map()
+ for(const b of list)counts.set(b,(counts.get(b)||0)+1)
+ pending26.set(this,{id,counts,i:0,n:list.length})
+ return list
+})
+function add26(b,k,a){
+ const state=stateMap[k]
+ if(!state||!b.isAlive())return
+ b.addState(state)
+ if(b.isStateAffected(state))b.setStateOrigin(state,a)
+}
+// Delay command 339 until the parent action is done. queueForceAction() clears
+// the active target list in this engine and would silently truncate a combo.
+const follow27=new WeakMap()
+let root27=null
+function fire27(action,a,b){
+ if(!a.isAlive()||!b.isAlive()||!mapped[1090]||!$gameParty.inBattle())return
+ const owner=root27||action
+ if(!follow27.has(owner))follow27.set(owner,[])
+ follow27.get(owner).push([a,b])
+}
+if(!w){
+ wrap(Game_Action.prototype,'apply',function(orig,b){
+  const parent=root27
+  root27=parent||BattleManager._action||this
+  try{return orig(b)}finally{root27=parent}
+ })
+ wrap(BattleManager,'endAction',function(orig,...args){
+  const action=this._action,requests=follow27.get(action)
+  follow27.delete(action)
+  const result=orig(...args)
+  if(requests&&$gameParty.inBattle()&&!this.isBattleEnd()){
+   for(const [a,b] of requests){
+    if(!a.isAlive()||!a.isBattleMember()||!b.isAlive()||!b.isAppeared()||b.index()<0)continue
+    const cmd={code:339,indent:0,parameters:[1,a.actorId(),mapped[1090].id,b.index()],twinFire27:true}
+    $gameTemp.forceActionQueue(cmd)
+   }
+  }
+  return result
+ })
+ wrap(Game_Interpreter.prototype,'command339',function(orig,...args){
+  const cmd=this.currentCommand()
+  if(cmd?.twinFire27){
+   const a=$gameActors.actor(cmd.parameters[1]),b=$gameTroop.members()[cmd.parameters[3]]
+   if(!$gameParty.inBattle()||!a?._twinSource||!a.isAlive()||!a.isBattleMember()||!b?.isAlive()||!b.isAppeared())return true
+  }
+  return orig(...args)
+ })
+ wrap(BattleManager,'endBattle',function(orig,...args){
+  const list=$gameTemp._forceActionQueue?.list
+  if(list)for(let i=list.length-1;i>=0;i--)if(list[i].twinFire27)list.splice(i,1)
+  return orig(...args)
+ })
+}
+
+wrap(Game_Action.prototype,'apply',function(orig,b){
+ const p=pending26.get(this),a=this.subject(),s=this.item(),id=s?.twinSkill
+ if(!p||id!==p.id||!a?._twinSource)return orig(b)
+ const i=++p.i,last=i===p.n,left=p.counts.get(b)-1
+ p.counts.set(b,left)
+ const has=k=>knows(a,k),team=()=>a.friendsUnit().aliveMembers()
+ function run(end){
+  for(const c of commands26.get(id)||[]){
+   if(c.end!==end||(c.gate&&!has(c.gate)))continue
+   if(c.who==='target'){if(end?!left:true)add26(b,c.k,a)}
+   else if(end?last:i===1)for(const t of c.who==='party'?team():[a])add26(t,c.k,a)
+  }
+ }
+ run(false)
+ let temp=0
+ if(w){
+  if(i===1)temp=({556:437,558:437,746:467,791:467,661:467,896:499,898:499})[id]
+ }else{
+  if(id===365)temp=437
+  if(id===456)temp=39
+  if((id===401||id===1804)&&i<=(has(542)?2:1))temp=467
+  if((id===402||id===1805)&&has(741)&&i===(has(542)?9:7))temp=467
+  if(id===438&&i===2&&gear26(a,498))temp=40
+  if(id===448&&i===2&&gear26(a,491))temp=39
+  if(id===790&&gear26(a,1025,true))temp=73
+  if((id===787||id===788)&&last&&gear26(a,1052))temp=85
+ }
+ if(!w&&temp===467&&i===1&&(id===401||id===1804)&&has(542)&&!a.isStateAffected(stateMap[temp]))p.keep=true
+ const fresh=temp&&!a.isStateAffected(stateMap[temp])
+ if(fresh)add26(a,temp,a)
+ let value
+ try{value=orig(b)}finally{if(p.keep&&i===2){a.removeState(stateMap[467]);p.keep=false}else if(fresh&&!p.keep)a.removeState(stateMap[temp])}
+ run(true)
+ if(w){
+  if([1310,1311,1392,1474].includes(id)&&!left)add26(b,354,a)
+  if([1503,1504].includes(id)){
+   if(i===5)add26(b,617,a)
+   if(last&&gear26(a,582,true))b.removeState(stateMap[617])
+  }
+  if(id===1675)b.gainMp(-b.mmp)
+  if(id===1874||id===1890)a.gainHp(1000)
+  if(last){
+   if([1816,1817,1245,1396,1955].includes(id))for(const t of team())t.gainTp(-Math.floor(t.maxTp()*(id===1816 ? .5 : 1)))
+   if([1178,1619,1923].includes(id)&&gear26(a,553,true))a.gainTp(30)
+   if([1483,1485,1486].includes(id)&&gear26(a,1038))add26(a,616,a)
+   if(id===1875)for(const t of team())t.gainHp(2000)
+  }
+ }else{
+  if(i===1&&id===1180)for(const t of team())if(t!==a&&t.isStateAffected(stateMap[445]))t.gainTp(-50)
+  if(last&&id===2840)for(const t of team())t.setTp(0)
+  if(last&&id===2815)a.addState(a.deathStateId())
+  if(last&&id===692){
+   if(has(1260))a.removeState(stateMap[66])
+   add26(a,has(1260)?125:66,a)
+  }
+  if(id===2904||id===2992||id===4261)a.gainHp(id===2904?5000000:id===2992?100000000:2000000)
+  if(last&&[1212,1218,4654].includes(id))a.setMp(id===1218&&has(3959)?Math.floor(a.mmp*.15):0)
+  if(last&&id===2611&&has(2614))a.gainTp(35)
+  if(last&&id===793&&gear26(a,1108,true))a.gainTp(30)
+  if(id===956||id===995)a.gainHp(500)
+  if(id===965||id===1288)a.gainHp(100000)
+  if(id===2704||id===2709){
+   for(const t of team()){
+    if(i<=4)t.gainHp(600)
+    if(last&&has(2707))t.gainHp(3000)
+   }
+  }
+  if(id===2617){
+   for(const k of [2614,2615,2618])if(has(k))a.gainHp(300)
+   if(last){add26(a,266,a);add26(a,8,a);if(has(2619))a.gainHp(10000)}
+  }
+  if(last&&(id===164||id===515)){add26(a,30,a);if(has(751))a.gainTp(20)}
+  if([1065,1067,1068,1073,1265,4278].includes(id)){
+   for(const k of [1066,1264])if(has(k)){
+    const count=b.isStateAffected(stateMap[106])?b._twinQi26||0:0
+    add26(b,106,a)
+    if(b.isStateAffected(stateMap[106]))b._twinQi26=count+2
+   }
+  }
+  if(!left&&[1083,1086,1223,1311,3882].includes(id)&&has(1089)){
+   add26(b,108,a);add26(a,109,a)
+   if(a.isStateAffected(stateMap[109]))fire27(this,a,b)
+  }
+ }
+ if(last)pending26.delete(this)
+ return value
+})
+wrap(Game_Battler.prototype,'regenerateHp',function(orig){
+ const result=orig()
+ if(!$gameParty.inBattle()||!this.isAlive())return result
+ if(w){
+  for(const [k,hp] of [[509,20000],[642,350000],[643,500000]])if(this.isStateAffected(stateMap[k]))this.gainHp(hp)
+ }else if(this.isStateAffected(stateMap[106])){
+  const source=this.stateOrigin(stateMap[106])
+  if(source&&this._twinQi26){this.gainHp(-this._twinQi26*source.atk);if(this.isDead())this.performCollapse()}
+ }
+ return result
+})
+if(!w){
+ wrap(ap,'restriction',function(orig){
+  return this._twinSource&&this._states?.includes(stateMap[30])?4:orig()
+ })
+ wrap(Game_Action.prototype,'executeDamage',function(orig,target,value){
+  if(this.isHpEffect()&&value>0&&target.isStateAffected(stateMap[105])){
+   const elements=this.getItemElements?this.getItemElements():[this.item().damage.elementId]
+   if(!elements.includes(8))value=0
+   target.removeState(stateMap[105])
+  }
+  return orig(target,value)
+ })
+ wrap(Game_Action.prototype,'apply',function(orig,b){
+  const fire=this.item()?.twinSkill!==1090&&b.isStateAffected(stateMap[108])&&
+   (this.getItemElements?this.getItemElements().includes(2):this.item()?.damage?.elementId===2)
+  const value=orig(b)
+  if(fire&&b.result().hpDamage>0&&b.isAlive())for(const a of b.opponentsUnit().aliveMembers())if(a._twinSource&&a.isStateAffected(stateMap[109]))fire27(this,a,b)
+  return value
+ })
+}
+if(J.test)Object.assign(J.tw,{commands26,special26})
+
+if(w){
+ // Numeric state keys belong to the source game only.
+ const carried27=[445,207]
+ J.tw.receive27=function(a,r){
+  for(const k of carried27){
+   const id=stateMap[k],turns=r.carried27?.[k]
+   if(!id)continue
+   if(!turns){if(a.isStateAffected(id))a.removeState(id);continue}
+   if(a.isAlive()){
+    a.addState(id)
+    if(a.isStateAffected(id)&&k===445)a._stateTurns[id]=Math.min(150,turns)
+   }
+  }
+ }
+ const spent=new WeakSet()
+ wrap(Game_Action.prototype,'repeatTargets',function(orig,targets){spent.delete(this);return orig(targets)})
+ wrap(Game_Action.prototype,'apply',function(orig,target){
+  const a=this.subject(),id=this.item()?.twinSkill
+  if(a?._twinSource&&[744,745,985].includes(id)&&!spent.has(this)&&$gameParty.inBattle()){
+   spent.add(this)
+   for(const ally of a.friendsUnit().aliveMembers())if(ally!==a&&ally.isStateAffected(stateMap[445]))ally.gainTp(-50)
+  }
+  const result=orig(target)
+  if(id===909&&a?._twinSource&&a!==target&&target.isAlive()&&target.result().isHit()&&$gameParty.inBattle()){
+   add26(target,9090,a)
+  }
+  return result
+ })
+}
+function drain27(b,source,amount){
+ if(!source||b===source||!source.isAlive()||!b.isAlive())return
+ const n=Math.ceil(amount*b.elementRate(6))
+ if(!Number.isFinite(n)||n<=0)return
+ source.gainHp(n);b.gainHp(-n)
+ if(b.isStateAffected(stateMap[207]))b.gainHp(3*n)
+ if(b.isDead())b.performCollapse()
+}
+
 const visitorHits22=new WeakMap()
 wrap(Game_Action.prototype,'makeTargets',function(orig){
  const list=orig(),s=this.item(),a=this.subject()
@@ -483,12 +987,15 @@ wrap(Game_Action.prototype,'itemEffectAddState',function(orig,target,effect){
 wrap(Game_Battler.prototype,'regenerateHp',function(orig){
  const result=orig()
  if(!$gameParty.inBattle()||!this.isAlive())return result
+ if(w&&this.isStateAffected(stateMap[9090])){
+  const source=this.stateOrigin(stateMap[9090])
+  this.removeState(stateMap[9090])
+  if(source)drain27(this,source,this.hp*.08+source.mmp*.08)
+ }
  for(const s of statuses(this))if(s.twinEffect.drain22){
   const source=this.stateOrigin(s.id)
   if(!source||source===this||!source.isAlive())continue
-  const n=Math.ceil(source.mat*5*this.elementRate(6))
-  source.gainHp(n);this.gainHp(-n)
-  if(this.isDead())this.performCollapse()
+  drain27(this,source,source.mat*5)
  }
  return result
 })
@@ -527,13 +1034,74 @@ function follow(a,s){
  if(!info.ready||(info.chance<1&&Math.random()>=info.chance))return []
  if(p.mark)return [{twinMark:p.mark}]
  const ids=info.ids.filter(id=>!denied22.has(id))
- if(p.mantra22){let n=3+Math.randomInt(4);if(n===3&&knows(a,1518))n=6;return ids.slice(0,n).map(k=>mapped[k])}
+ if(p.mantra22){let n=3+Math.randomInt(4);if(w&&derive(a).bonuses.includes(1518))n=6;return ids.slice(0,n).map(k=>mapped[k])}
  if(p.snake22)return a.isStateAffected(stateMap[549])?[mapped[1283]]:a.isStateAffected(stateMap[548])?[mapped[1282]]:[]
  if(p.bonusRoll22&&Math.randomInt(100)>=69)ids.push(2291)
  if(p.weights22){const roll=Math.randomInt(100);return [mapped[ids[p.weights22.findIndex(n=>roll<n)]]]}
  return (p.random?[ids[Math.randomInt(ids.length)]]:ids).map(id=>mapped[id]).filter(Boolean)
 }
 
+// Use the source's certain-hit variant once after both primary hits.
+const mountedHits=new WeakMap()
+if(!w){
+ wrap(Game_Action.prototype,'makeDamageValue',function(orig,target,crit){
+  const n=orig(target,crit),s=this.item(),a=this.subject()
+  if(!a?._twinSource||!s?.twinSkill)return n
+  if(this._mountedFollow&&s.twinSkill===991&&n>0)return Math.round(n*1.2)
+  if(n<0&&s.damage.type===3&&derive(a).bonuses.includes(4392))return Math.round(n*1.35)
+  return n
+ })
+ wrap(Game_Action.prototype,'apply',function(orig,target){
+  const result=orig(target),a=this.subject()
+  if(this.item()?.twinSkill!==955||!a?._twinSource||!$gameParty.inBattle()||!derive(a).bonuses.includes(990))return result
+  const n=(mountedHits.get(this)||0)+1
+  mountedHits.set(this,n)
+  if(n!==2||!a.isAlive()||!target.isAlive())return result
+  const act=new Game_Action(a,true)
+  act.setSkill(mapped[991].id)
+  act._mountedFollow=true
+  act._twinFollow=true
+  for(const enemy of act.repeatTargets([target])){
+   if(!enemy.isAlive()||!a.isAlive())break
+   const prev=JsonEx.makeDeepCopy(enemy.result())
+   act.apply(enemy)
+   mergeHits(enemy.result(),prev)
+  }
+  return result
+ })
+}
+function mergeHits(result,prev){
+ for(const key of ['hpDamage','mpDamage','tpDamage'])result[key]+=prev[key]
+ for(const key of ['hpAffected','critical','success','used'])result[key]=result[key]||prev[key]
+ if(prev.isHit()){result.missed=false;result.evaded=false}
+ for(const key of ['addedStates','removedStates','addedBuffs','removedBuffs'])result[key]=Array.from(new Set(prev[key].concat(result[key])))
+}
+if(w){
+ const acted=new WeakSet()
+ // Some host plugins hide imported states from states(), which MV uses for battle cleanup.
+ wrap(ap,'removeBattleStates',function(orig){
+  const result=orig()
+  for(const k of [485,566,629,437,456,467,471,481,499,500,525,561,616,509,642,643,445,207,9090])if(this._states.includes(stateMap[k]))this.removeState(stateMap[k])
+  return result
+ })
+ wrap(ap,'onBattleStart',function(orig,...args){acted.delete(this);return orig(...args)})
+ function finishFirst(a){
+  if(!a?._twinSource||acted.has(a)||!$gameParty.inBattle())return
+  acted.add(a)
+  if(a.isAlive()&&derive(a).bonuses.includes(794))for(const ally of a.friendsUnit().aliveMembers())ally.addState(stateMap[485])
+ }
+ wrap(BattleManager,'endAction',function(orig,...args){
+  const a=this._subject,action=this._action
+  const value=orig(...args)
+  if(action)finishFirst(a)
+  return value
+ })
+}
+if(!w)wrap(ap,'removeBattleStates',function(orig){
+ const result=orig()
+ for(const k of [123,266,30,39,40,73,76,85,101,105,106,108,109,437,467,571,572])if(this._states.includes(stateMap[k]))this.removeState(stateMap[k])
+ return result
+})
 const sequences15=new WeakMap()
 if(!w)wrap(Game_Action.prototype,'repeatTargets',function(orig,targets){
  const result=orig(targets),skill=this.item()
@@ -946,8 +1514,7 @@ wrap(ga22,'apply',function(orig,target){
    if(next){
     const act=new Game_Action(a,true)
     act.setSkill(mapped[next].id)
-    const enemies=a.opponentsUnit().aliveMembers()
-    for(const other of act.repeatTargets([target]).concat(...Array(4).fill(enemies)))if(other.isAlive())act.apply(other)
+    for(const other of act.repeatTargets([target]))if(other.isAlive())act.apply(other)
    }
   }
  }
@@ -955,6 +1522,7 @@ wrap(ga22,'apply',function(orig,target){
 })
 
 J.tw.chainInfo=chainInfo
+if(J.test)Object.assign(J.tw,{sweeps25,stateMap25:stateMap})
 J.tw.follow=follow
 
 Object.assign(J.tw,{isOff,keyFor,migrateOff,starting,passBonus,tags,notes,aura,mapped,gear:sourceGear,passives:a=>derive(a).passives,bonuses:a=>derive(a).bonuses,shield,derive,amp})

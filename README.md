@@ -5,16 +5,24 @@
 
 ## PC 与安卓离线构建器
 
-[在同一个发布页下载并核对 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.22.0)
+[在同一个发布页下载并核对 SHA-256](https://github.com/josnil/TwinMV/releases/tag/v0.22.7)
 
 两个构建器都在 **Windows 10/11 x64** 上运行。按目标平台下载一个即可。
 
 | 目标平台 | 下载构建器 | 生成结果 |
 | --- | --- | --- |
-| PC · 0.22 | [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Offline.exe) | `TwinMV/TwinMV.exe` |
-| 安卓 · 0.22 预览版 | [TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Android-Offline.exe) | `TwinMV-Android.apk` |
+| PC · 0.22.7 | [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.7/TwinMV-Offline.exe) | `TwinMV/TwinMV.exe` |
+| 安卓 · 0.22.7 预览版 | [TwinMV-Android-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.7/TwinMV-Android-Offline.exe) | `TwinMV-Android.apk` |
 
-## 0.22 更新
+## 0.22.7 更新
+
+- 修正龙马双持、武器精通、装备套装阈值、条件连击、群攻选人、吸血结算和真火追击顺序。保留原有跨界伤害倍率。
+- 大千支持 PC 端 WASD 移动、秒钓和普通物品上限 999。挂机需手动开启。两界原兑换入口可一次领取本档尚未领取的礼包，领取后请保存。
+- 调整安卓原谅门出口、商店与掉落成就弹窗、设置触控。安卓版仍为预览版，未通过安卓真机验收。
+- 不含独立调试面板。F6 或“旅伴”打开正常的旅伴和跨界装备界面。
+- 20 件引用缺失随机词条模板的武器跨界禁用。41 档套装缺少可用部件，饮魔手套的击杀回魔未移植。游戏内可查看跨界装备说明。
+
+## 0.22 基础功能
 
 - 补充双向职业技能与装备被动，修复套装重复计数、武器替换普攻和随机目标丢失。原有伤害倍率保持不变。
 - 再刷装备进入大千后，种族伤害加成按零处理。跨界消耗品技能继续禁用。觉醒、空白及依赖原世界剧情的效果不保证可用。
@@ -41,11 +49,11 @@ TwinMV 在 Windows 上为《大千世界》与《再刷一把》生成两个独�
 
 ## 0.22 离线构建（Windows 10/11 x64）
 
-1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.0/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.22.0)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
+1. 下载 [TwinMV-Offline.exe](https://github.com/josnil/TwinMV/releases/download/v0.22.7/TwinMV-Offline.exe)，可在[发布页](https://github.com/josnil/TwinMV/releases/tag/v0.22.7)核对 SHA-256。把它放进一个新的可写短路径文件夹，旁边只需要两款游戏的 APK。文件名不限。关闭游戏再操作，建议预留 5 GB 空间。仅使用可信来源的游戏，插件可以访问本机文件。
 2. 双击 **TwinMV-Offline.exe**。构建器内置 NW.js 0.54.0 x64，构建时无需联网、安装 Node.js 或手动解压。两款游戏的 APK 需自行准备。
 3. 构建完成后运行 **TwinMV/TwinMV.exe**。旧进度请先按下文复制到新目录，再启动。启动页左侧为大千世界，右侧为再刷一把，右上角可关闭音乐。音乐与图片均取自本地游戏。首次加载请等待。
 4. 两个世界各用 **1 号档**。从封面进入保留原游戏标题菜单。在游戏菜单选 **前往异界**，自动保存当前世界并同步队伍，随后读取异界 1 号档。若对面没有档案会开始新游戏，首次到达后记得存档。已存在的坏档不会自动重开。禁存期间无法穿越，保存或同步失败不会离开。不要同时启动两份游戏。
-5. 大千世界左下角可调现代化强度，范围 0.5～5，每次 0.5，默认 1。强度 2.0 显示为“正常”。设置由双世界启动器记住。掉落概率和正经验按小明等级加成。概率达到 100% 后必掉，数量不翻倍。再刷一把与伤害倍率均保持原样。大千世界在可自由行动的有敌地图默认尝试挂机，按 **G** 可停用或重新开启，手动停止会随存档保留。
+5. 大千世界左下角可调现代化强度，范围 0.5～5，每次 0.5，默认 1。强度 2.0 显示为“正常”。设置由双世界启动器记住。掉落概率和正经验按小明等级加成。概率达到 100% 后必掉，数量不翻倍。再刷一把与伤害倍率均保持原样。大千世界进入有怪地图时不再自动开启挂机。按 **G** 或使用原游戏挂机开关手动启停。
 
 | 小明等级 | 强度 1 | 强度 2 |
 | --- | ---: | ---: |

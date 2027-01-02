@@ -2,7 +2,7 @@
 const tw=J.tw
 function guests(){return tw.guests()}
 function toggle(a,i){
- const e=a._twinSource.gear.find(g=>g&&g.i===i);if(!e||tw.required(e,a)>a.level)return;i=tw.keyFor(a._twinSource,e);let off=a._twinOff=tw.migrateOff(a,a._twinSource)
+ const e=a._twinSource.gear.find(g=>g&&g.i===i);if(!e||tw.disabledGear(e)||tw.required(e,a)>a.level)return;i=tw.keyFor(a._twinSource,e);let off=a._twinOff=tw.migrateOff(a,a._twinSource)
  if(off.includes(i))off.splice(off.indexOf(i),1);else off.push(i)
  a.need_refresh=true;a.refresh()
 }
@@ -13,25 +13,26 @@ Panel.prototype.constructor=Panel
 Panel.prototype.windowWidth=function(){return Graphics.boxWidth}
 Panel.prototype.windowHeight=function(){return Graphics.boxHeight}
 Panel.prototype.makeCommandList=function(){
- if(this.detail){this.detail.forEach((s,i)=>this.addCommand(s,'back'));this.addCommand('返回装备列表','back');return} const all=guests(),a=all[this.page||0]
+ if(this.detail){this.detail.forEach((s,i)=>this.addCommand(s,'back'));this.addCommand(this.view?'返回角色详情':'返回旅伴名单','back');return} const all=guests(),a=all[this.page||0]
   const cap=tw.highest(),inside=all.filter(tw.joined).length
   if(!this.view){
    this.addCommand('异界旅伴    ·    '+(tw.w?'大千世界':'再刷一把')+'       已入队 '+inside+' / '+all.length+'       当前队伍最高等级  Lv.'+cap,'heading',false)
    this.addCommand('选择角色查看装备与技能，确认入队或离队。待命角色不占队伍位置。','heading',false)
    for(const m of all){
     const on=tw.joined(m),lv=Math.min(cap,m.level)
-    const count=m._twinSource.gear.filter(e=>e&&!tw.isOff(m,e)&&tw.required(e,m)>lv).length
+    const count=m._twinSource.gear.filter(e=>e&&!tw.disabledGear(e)&&!tw.isOff(m,e)&&tw.required(e,m)>lv).length
     const text=on?'已入队':m.level>cap?'入队后 Lv.'+lv:'待命'
     this.addCommand(m.name(),'visitor',true,{id:m.actorId(),level:m.level,on,text,count:on?0:count})
    }
    if(!all.length)this.addCommand('在另一个世界正常存档，再回本世界读档即可同步。','heading',false)
+   this.addCommand('跨界装备说明    ·    查看禁用装备与缺件套装','gearLimits')
    this.addCommand('返回地图','cancel')
    return
   }
  if(a){
   const r=a._twinSource,enabled=tw.gear(a)
   this.addCommand('‹  '+a.name()+'   Lv.'+a.level+'     '+((this.page||0)+1)+' / '+all.length+'      左右切换队员  ›','next')
-  const on=tw.joined(a),lv=Math.min(a.level,cap),blocked=r.gear.filter(e=>e&&!tw.isOff(a,e)&&tw.required(e,a)>lv).length
+  const on=tw.joined(a),lv=Math.min(a.level,cap),blocked=r.gear.filter(e=>e&&!tw.disabledGear(e)&&!tw.isOff(a,e)&&tw.required(e,a)>lv).length
   this.addCommand(on?($gameParty._actors.length>1?'离开队伍    ·    保留进度与装备，返回待命名单':'队伍至少需要一人'):'加入队伍    ·    入队等级 Lv.'+lv+'    ·    将卸下 '+blocked+' 件等级不足的装备','membership',!on||$gameParty._actors.length>1)
   const form=tw.formation20(a)
   if(form){
@@ -39,8 +40,12 @@ Panel.prototype.makeCommandList=function(){
    this.addCommand('五行移位    '+title+'    确认切换至「'+form.next+'」','rotate20')
   }
   for(const e of r.gear.filter(Boolean)){
+   if(tw.disabledGear(e)){
+    this.addCommand('[跨界禁用]  '+e.name+'    缺少随机词条模板','gear',false,e.i)
+    continue
+   }
    const off=tw.isOff(a,e),min=tw.required(e,a),locked=min>a.level
-   this.addCommand((locked?'[需 Lv.'+min+']  ':off?'[已卸下]  ':enabled.includes(e)?'[生效中]  ':'[未适配或占用]  ')+e.name+(min?'    Lv.'+min:''),'gear',!locked&&(off||enabled.includes(e)),e.i)
+   this.addCommand((locked?'[需 Lv.'+min+']  ':off?'[已卸下]  ':enabled.includes(e)?'[生效中]  ':'[未适配或占用]  ')+e.name+(tw.drinkGlove(e)?'    跨界不提供击杀回魔':min?'    Lv.'+min:''),'gear',!locked&&(off||enabled.includes(e)),e.i)
   }
   this.addCommand('原世界升级技能    ·    换算 Lv.'+tw.sourceLevel16(a)+'    查看学习进度 ›','growth')
   this.addCommand('可用主动技 '+a.skills().filter(s=>s.twinSkill).length+'    被动 '+tw.passives(a).length+'    确认查看套装与被动 ›','summary')
@@ -127,6 +132,8 @@ function details(a,e){
  const d=e.detail||{},lines=[e.name]
  const clean=s=>String(s).replace(/\\[iIcC]\[\d+\]/g,'').replace(/^符石[:：]/,'')
  lines.push('来源装备    '+(d.baseName||e.name)+'     实例 #'+e.id)
+ if(tw.disabledGear(e))return lines.concat('缺少随机词条模板，跨界时整件禁用。返回原世界后仍可使用。')
+ if(tw.drinkGlove(e))lines.push('跨界不提供击杀回魔。')
  if(d.random)lines.push('随机装备    保留来源实例的最终数值')
  lines.push(...showRolls(d))
  if(d.upgrades&&d.upgrades.length)lines.push('强化 +'+d.upgrades.length+'    '+d.upgrades.map(clean).join(' · '))
@@ -149,6 +156,10 @@ function details(a,e){
  for(const id of new Set(e.suits||[])){
   const count=x.gear.filter(g=>g.suits.includes(id)).length
   for(const step of a._twinSource.suits[id]||[]){
+   if(tw.missingTier(id,step.min)){
+    lines.push(step.min+' 件档    缺少可用部件，无法凑齐')
+    continue
+   }
    const after=count+(active?-1:1)
    if((count>=step.min)!==(after>=step.min))lines.push((active?'卸下将失去':'穿上将激活')+'    '+step.min+' 件套    '+step.skills.map(k=>(tw.notes[k]||tw.mapped[k]||{}).name).filter(Boolean).join('、'))
   }
@@ -164,7 +175,7 @@ function details(a,e){
  for(let k of Object.keys(attrs))if((d.meta||{})[k])lines.push(attrs[k]+'    '+parseFloat(d.meta[k])+'%')
  if(tw.itemRates17)for(const [k,v] of Object.entries(tw.itemRates17(e)))lines.push(skillTag(k,v))
  for(const [k,v] of Object.entries(d.meta||{})){const hit=tw.triggerTag(k,v)||tw.eventTag(k,v);if(hit)lines.push(triggerLine(hit));const str=skillTag(k,v);if(str)lines.push(str)}
- for(let v of tw.derive(a).thresholds)if(e.suits.includes(+v.id)||e.suits.includes(v.id))lines.push((v.count>=v.min?'已达成    ':'未达成    ')+v.name+'    '+v.count+'/'+v.min+' 件    '+showStep(v))
+ for(let v of tw.derive(a).thresholds)if(!tw.missingTier(v.id,v.min)&&(e.suits.includes(+v.id)||e.suits.includes(v.id)))lines.push((v.count>=v.min?'已达成    ':'未达成    ')+v.name+'    '+v.count+'/'+v.min+' 件    '+showStep(v))
  return lines
 }
 Panel.prototype.showDetail=function(){
@@ -216,7 +227,7 @@ function summary(a){
  for(const hit of tw.hitStates(a))rows.push('    '+triggerLine(hit))
  for(const event of tw.eventsFor(a,false).concat(tw.eventsFor(a,true)))rows.push('    '+triggerLine(event))
  if(!x.thresholds.length)rows.push('    暂无套装')
- for(const v of x.thresholds)rows.push((v.count>=v.min?'    已达成    ':'    未达成    ')+v.name+'    '+v.count+'/'+v.min+' 件    '+showStep(v))
+ for(const v of x.thresholds)rows.push(tw.missingTier(v.id,v.min)?v.name+'    '+v.min+' 件档    缺少可用部件，无法凑齐':(v.count>=v.min?'    已达成    ':'    未达成    ')+v.name+'    '+v.count+'/'+v.min+' 件    '+showStep(v))
  for(const v of tw.starting(a))rows.push('战斗开始    '+v.name+'    '+v.chance+'%')
  rows.push('已接入的被动数值    同一技能只计一次')
  for(const id of x.passives.concat(tw.aura(a))){
@@ -298,6 +309,7 @@ TwinScene.prototype.create=function(){
   if(!tw.rotate20(guests()[panel.page||0]))SoundManager.playBuzzer()
   panel.refresh();panel.selectSymbol('rotate20');panel.activate()
  })
+ panel.setHandler('gearLimits',()=>detail(tw.gearLimits()))
  panel.setHandler('growth',()=>detail(growthInfo(guests()[panel.page||0])))
  panel.setHandler('summary',()=>detail(summary(guests()[panel.page||0])))
  panel.setHandler('skill',()=>detail(skillInfo($dataSkills[panel.currentExt()],guests()[panel.page||0])))

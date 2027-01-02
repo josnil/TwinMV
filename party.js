@@ -27,7 +27,7 @@ function restrict(a){
  a._twinOff=off
  let count=0
  for(const e of a._twinSource.gear){
-  if(e&&required(e,a)>a.level&&!t.isOff(a,e)){off.push(t.keyFor(a._twinSource,e));count++}
+  if(e&&!t.disabledGear(e)&&required(e,a)>a.level&&!t.isOff(a,e)){off.push(t.keyFor(a._twinSource,e));count++}
  }
  for(let i=0;i<a._equips.length;i++){
   const obj=a._equips[i]&&a._equips[i].object()

@@ -153,7 +153,9 @@ function capture(a,home){
  const skills=a.skills().filter(Boolean).map(s=>({id:s.id,name:s.name,type:s.stypeId,damage:s.damage,effects:s.effects,scope:s.scope,cost:s.mpCost,tp:s.tpCost,hit:s.hitType}))
  // Only export eligibility for the source move. Never copy switches to the other world.
  const trio19=w===1&&a.actorId()===13?{team:a.isLearnedSkill(92),season:!!$gameSwitches.value(272)}:undefined
- return {trio19,seal22:w&&$gameSwitches.value(272),sourceVar22:w?0:Number($gameVariables.value(1))||0,class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
+ const carried27={}
+ if(!w)for(const k of [445,207])if(a.isStateAffected(k))carried27[k]=Math.max(1,a._stateTurns[k]||1)
+ return {carried27,trio19,seal22:w&&$gameSwitches.value(272),sourceVar22:w?0:Number($gameVariables.value(1))||0,class16:a._classId,course16:a.currentClass().learnings.filter(l=>l.level>1).map(l=>[l.level,l.skillId]),actorLinks:(a.actor().note.match(/<ShareSkill:\s*\d+>/ig)||[]).map(x=>+x.match(/\d+/)[0]),key:w+'-'+home+'-'+a.actorId(),name:a.name(),level:a.level,max:a.maxLevel(),progress:progress(a),img:img(a),gear,skills,suits,learned:a._skills.slice(),base:Array.from({length:8},(_,i)=>a.paramBase(i)),plus:a._paramPlus.slice(),hp:a.hpRate(),mp:a.mpRate()}
 }
 wrap(DataManager,'saveGameWithoutRescue',function(orig,slot){
  J.tw.published=false
